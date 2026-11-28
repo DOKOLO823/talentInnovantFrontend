@@ -1,17 +1,29 @@
 // components/entreprise/TalentCard.tsx
 "use client";
 
+import ProvenanceBadge from "@/app/components/ProvenanceBadge";
+
 export default function TalentCard({ talent, onContact }: any) {
   return (
     <div className="bg-white shadow-md rounded-xl p-4 text-center">
       <img
         src={talent.avatar}
         alt={talent.name}
-        className="w-16 h-16 rounded-full mx-auto"
+        className="w-16 h-16 rounded-full mx-auto object-cover"
       />
-      <p className="font-semibold mt-3">{talent.name}</p>
-      <span className="text-xs">{talent.profession}</span>
+      <p className="font-semibold mt-3 line-clamp-1">{talent.name}</p>
+      <span className="text-xs line-clamp-1">{talent.profession}</span>
+      {talent.domaine && (
+        <p className="text-[11px] font-semibold text-orange-700 mt-1 line-clamp-1">
+          {talent.domaine}
+        </p>
+      )}
       <p className="text-sm text-gray-500 mt-1">{talent.points} pts</p>
+      {talent.provenance && (
+        <div className="mt-2 flex justify-center text-[11px] font-medium text-gray-600">
+          <ProvenanceBadge provenance={talent.provenance} size={14} />
+        </div>
+      )}
       <div className="flex gap-2 mt-4">
         <button
           onClick={onContact}

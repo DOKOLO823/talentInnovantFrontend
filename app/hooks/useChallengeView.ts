@@ -1,13 +1,11 @@
 "use client";
 
-// Emplacement conseillé : app/hooks/useChallengeView.ts
-
 import { useEffect, useRef } from "react";
 import { apiFetch } from "@/app/lib/api";
+import { getProvenanceParam, getVisitorId } from "@/lib/provenance";
 
-// Une seule clé dans le navigateur : un tableau d'ids de challenges déjà vus
 const STORAGE_KEY = "ti_viewed_challenges";
-const MAX_STORED = 300; // on garde les 300 derniers pour ne pas gonfler le storage
+const MAX_STORED = 300;
 
 const readViewed = (): number[] => {
   try {
@@ -15,7 +13,7 @@ const readViewed = (): number[] => {
     const arr = raw ? JSON.parse(raw) : [];
     return Array.isArray(arr) ? arr.map(Number) : [];
   } catch {
-    return []; // navigation privée / storage bloqué
+    return [];
   }
 };
 
@@ -33,10 +31,10 @@ export function useChallengeView({
   onCounted,
 }: {
   challengeId?: string | number;
-  enabled: boolean; // ex : challenge chargé ET visiteur différent du propriétaire
+  enabled: boolean;
   onCounted?: (nombrevues: number) => void;
 }) {
-  const handledRef = useRef<string | null>(null); // évite le double appel (React strict mode)
+  const handledRef = useRef<string | null>(null);
   const callbackRef = useRef(onCounted);
   callbackRef.current = onCounted;
 
@@ -54,23 +52,24 @@ export function useChallengeView({
 
     apiFetch(`/challenge/vue/${id}`, {
       method: "POST",
-      body: JSON.stringify({}),
+      body: JSON.stringify({
+        p: getProvenanceParam(challengeId),
+        visiteur: getVisitorId(),
+      }),
     })
       .then((res: any) => {
         if (res?.statut === 200) {
-          // On mémorise seulement après succès (sinon on réessaiera plus tard)
+          // On mémorise seulement après succès
           writeViewed([...readViewed().filter((x) => x !== id), id]);
           if (typeof res.nombrevues === "number") {
             callbackRef.current?.(res.nombrevues);
           }
         } else {
           handledRef.current = null;
-          console.error('voici erreur : '+res["message"]);
-        } 
+        }
       })
       .catch(() => {
         handledRef.current = null;
-        
       });
   }, [challengeId, enabled]);
 }

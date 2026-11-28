@@ -62,6 +62,9 @@ import ScoreDetailModal from "@/app/components/modals/ScoreDetailModal";
 import CorbeilleProjetsModal from "@/app/components/modals/CorbeilleProjetsModal";
 import { useChallengeView } from "@/app/hooks/useChallengeView";
 import DiscoverChallenges from "@/app/components/DiscoverChallenges";
+// provenance du user
+import { getProvenanceParam } from "@/lib/provenance";
+import ProvenanceBadge from "@/app/components/ProvenanceBadge";
 
 // "3 jours", "1 heure"...
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
@@ -165,12 +168,26 @@ function ModalBase({ children, title, onClose }: any) {
 
 // modal redirection lien externe
 // 1. Modal Interstitielle (Redirection Externe)
-const ExternalRedirectModal = ({ isOpen, onClose, onConfirm, url }: any) => {
+const ExternalRedirectModal = ({
+  isOpen,
+  onClose,
+  onConfirm,
+  isLoading,
+  url,
+}: any) => {
   if (!isOpen) return null;
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center p-3 bg-black/70 backdrop-blur-md">
-      <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in duration-300">
-        <div className="p-4 text-center">
+      <div className="relative bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in duration-300">
+        <button
+          onClick={onClose}
+          disabled={isLoading}
+          aria-label="Fermer"
+          className="absolute top-3 right-3 p-2 rounded-full text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition disabled:opacity-40"
+        >
+          <X size={22} />
+        </button>
+        <div className="p-4 pt-8 text-center">
           <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6">
             <ExternalLink className="w-10 h-10 text-orange-700" />
           </div>
@@ -182,18 +199,27 @@ const ExternalRedirectModal = ({ isOpen, onClose, onConfirm, url }: any) => {
             <strong>TALENT INNOVANT</strong>. Vous allez être redirigé vers la
             plateforme du challenge pour soumettre votre candidature.
           </p>
-
           <div className="flex flex-col gap-3">
             <button
               onClick={onConfirm}
-              className="flex items-center justify-center gap-2 w-full py-4 bg-orange-700 hover:bg-orange-600 text-white font-bold rounded-2xl transition-all shadow-lg shadow-blue-200"
+              disabled={isLoading}
+              className="flex items-center justify-center gap-2 w-full py-4 bg-orange-700 hover:bg-orange-600 text-white font-bold rounded-2xl transition-all shadow-lg shadow-blue-200 disabled:opacity-70 disabled:cursor-not-allowed"
             >
-              Continuer vers le challenge
-              <ArrowRight className="w-5 h-5" />
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" /> Redirection...
+                </>
+              ) : (
+                <>
+                  Continuer vers le challenge
+                  <ArrowRight className="w-5 h-5" />
+                </>
+              )}
             </button>
             <button
               onClick={onClose}
-              className="py-3 text-gray-600 font-bold hover:text-gray-600 transition"
+              disabled={isLoading}
+              className="py-3 text-gray-600 font-bold hover:text-gray-600 transition disabled:opacity-40"
             >
               Rester ici
             </button>
@@ -368,27 +394,25 @@ const LoginRequiredModal = ({
 function ShareModal({ isOpen, onClose, challengeId, onShareSuccess }: any) {
   const [customMessage, setCustomMessage] = useState("");
   if (!isOpen) return null;
-  const shareUrl =
+
+  const base =
     typeof window !== "undefined"
       ? `${window.location.origin}/challenge/${challengeId}`
       : "";
-  const finalMessage = customMessage
-    ? `${customMessage}\n\n${shareUrl}`
-    : shareUrl;
+  const urlFor = (via?: "w" | "f") => (via ? `${base}?p=${via}` : base);
 
   const handleShareAction = (type: "whatsapp" | "facebook" | "copy") => {
     if (type === "whatsapp") {
-      window.open(
-        `https://wa.me/?text=${encodeURIComponent(finalMessage)}`,
-        "_blank",
-      );
+      const u = urlFor("w");
+      const msg = customMessage ? `${customMessage}\n\n${u}` : u;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
     } else if (type === "facebook") {
       window.open(
-        `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(customMessage)}`,
+        `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(urlFor("f"))}&quote=${encodeURIComponent(customMessage)}`,
         "_blank",
       );
     } else if (type === "copy") {
-      navigator.clipboard.writeText(shareUrl);
+      navigator.clipboard.writeText(urlFor());
       toast.success("Lien copié !");
     }
     onShareSuccess();
@@ -521,13 +545,47 @@ export default function ChallengeClient() {
   };
 
   // modal external link handle function
-  const confirmExternalRedirect = () => {
+  const [isRedirecting, setIsRedirecting] = useState(false);
+  const redirectingRef = useRef(false); // verrou anti-double clic
+
+  // Exécuté UNIQUEMENT par le 2e bouton « Continuer vers le challenge »
+  const confirmExternalRedirect = async () => {
+    if (redirectingRef.current) return;
+    redirectingRef.current = true;
+    setIsRedirecting(true);
+
     let url = challenge.site;
     if (url && !url.startsWith("http://") && !url.startsWith("https://")) {
       url = "https://" + url;
     }
-    window.open(url, "_blank", "noopener,noreferrer");
+
+    // Onglet ouvert tout de suite (geste utilisateur) pour ne pas être bloqué par le navigateur
+    const win = window.open("", "_blank");
+    if (win) {
+      try {
+        win.opener = null;
+      } catch {}
+    }
+
+    try {
+      // Enregistrement AVANT la redirection ; on n'attend jamais plus de 4 s
+      await Promise.race([
+        apiFetch(`/challenge/clic-externe/${challengeId}`, {
+          method: "POST",
+          body: JSON.stringify({ p: getProvenanceParam(challengeId) }),
+        }),
+        new Promise((resolve) => setTimeout(resolve, 4000)),
+      ]);
+    } catch (e) {
+      console.error("Enregistrement du clic impossible", e);
+    }
+
+    if (win) win.location.href = url;
+    else window.open(url, "_blank", "noopener,noreferrer");
+
     setShowExternalModal(false);
+    setIsRedirecting(false);
+    redirectingRef.current = false;
   };
 
   useEffect(() => {
@@ -580,6 +638,8 @@ export default function ChallengeClient() {
   };
 
   const isOwner = currentUser?.id === challenge?.user_id;
+  const isAdmin = currentUser?.role === "admin"; // à côté de isOwner
+
   const isJury = currentUser
     ? currentUser.id === challenge?.jury_id ||
       (Array.isArray(challenge?.jurys) &&
@@ -602,15 +662,15 @@ export default function ChallengeClient() {
     if (challenge) {
       const isInternal = challenge?.site?.toLowerCase() === "talent innovant";
 
-      if (isOwner && isInternal) {
+      if (isOwner || isAdmin) {
         setActiveTab("stats");
       } else if (isJury && isInternal) {
         setActiveTab("evaluate");
       } else {
-        setActiveTab("overview"); // challenge externe, ou simple visiteur
+        setActiveTab("overview");
       }
     }
-  }, [challenge, currentUser, isOwner, isJury]);
+  }, [challenge, currentUser, isOwner, isAdmin, isJury]);
 
   const handleLike = async () => {
     if (!currentUser) return setShowLoginModal(true);
@@ -702,11 +762,7 @@ export default function ChallengeClient() {
     );
 
   const tabs = [
-    (isOwner || isJury) &&
-      challenge?.site?.toLowerCase() == "talent innovant" && {
-        id: "stats",
-        label: "Statistiques",
-      },
+    (isOwner || isAdmin) && { id: "stats", label: "Statistiques" },
     (isOwner || isJury) &&
       challenge?.site?.toLowerCase() == "talent innovant" && {
         id: "evaluate",
@@ -900,8 +956,12 @@ export default function ChallengeClient() {
 
       {!loading && (
         <div className="mt-8 px-3 max-w-7xl mx-auto">
-          {activeTab === "stats" && (
-            <ChallengeAnalytics challengeId={challenge?.id} />
+          {activeTab === "stats" && (isOwner || isAdmin) && (
+            <ChallengeAnalytics
+              challengeId={challenge?.id}
+              isExternal={challenge?.site?.toLowerCase() !== "talent innovant"}
+              titre={challenge?.titre}
+            />
           )}
           {activeTab === "evaluate" && (
             <EvaluateProjectsSection challenge={challenge} isJury={isJury} />
@@ -1041,8 +1101,11 @@ export default function ChallengeClient() {
       {/* external redirection modal  */}
       <ExternalRedirectModal
         isOpen={showExternalModal}
-        onClose={() => setShowExternalModal(false)}
+        onClose={() => {
+          if (!isRedirecting) setShowExternalModal(false);
+        }}
         onConfirm={confirmExternalRedirect}
+        isLoading={isRedirecting}
         url={challenge?.site}
       />
     </div>
@@ -2689,10 +2752,20 @@ function ParticipantsSection({
                 </div>
               </div>
 
-              <ChevronRight
-                size={18}
-                className="text-gray-300 group-hover:text-gray-600 transition-transform group-hover:translate-x-1"
-              />
+              <div className="flex items-center gap-3 shrink-0">
+                {p.provenance && (
+                  <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-gray-600">
+                    <span className="font-normal text-gray-500">
+                      Provenance :
+                    </span>
+                    <ProvenanceBadge provenance={p.provenance} size={14} />
+                  </span>
+                )}
+                <ChevronRight
+                  size={18}
+                  className="text-gray-300 group-hover:text-gray-600 transition-transform group-hover:translate-x-1"
+                />
+              </div>
             </div>
           ))
         ) : (

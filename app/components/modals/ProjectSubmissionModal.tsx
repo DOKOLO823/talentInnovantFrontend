@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react"; // Ajout de useRef
 import { X, CheckCircle, Loader2, Send } from "lucide-react";
 import { apiFetch } from "@/app/lib/api";
 import apifile from "@/app/lib/apifile";
+import { getProvenanceParam } from "@/lib/provenance";
 
 interface Challenge {
   id: number;
@@ -111,6 +112,9 @@ export default function ProjectSubmissionModal({
     setGeneralError("");
 
     const payload = new FormData();
+
+    // Provenance (w | f | l) conservée depuis la page du challenge ; vide si aucune
+    payload.append("p", getProvenanceParam(challenge.id) ?? "");
 
     fields.forEach((field, index) => {
       payload.append(
