@@ -52,6 +52,7 @@ function SearchableSelect({
   onChange,
   items,
   allLabel,
+  allLabel2,
   placeholderSearch,
   ariaLabel,
   loading,
@@ -64,6 +65,7 @@ function SearchableSelect({
   onChange: (value: string) => void;
   items: SelectItem[];
   allLabel: string;
+  allLabel2: string;
   placeholderSearch: string;
   ariaLabel: string;
   loading: boolean;
@@ -90,7 +92,7 @@ function SearchableSelect({
   // L'option « Tous … » n'apparaît que sans recherche en cours
   const visible: SelectItem[] = q
     ? filtered
-    : [{ value: "", label: allLabel }, ...filtered];
+    : [{ value: "", label: allLabel2 }, ...filtered];
 
   const selected = items.find((it) => it.value === value);
 
@@ -362,7 +364,8 @@ export default function ChallengeSearchBox({
           value={domaine}
           onChange={setDomaine}
           items={domaineItems}
-          allLabel="Tous les domaines"
+          allLabel="Domaines"
+          allLabel2="Tous les domaines"
           placeholderSearch="Rechercher un domaine"
           ariaLabel="Domaine"
           loading={loading}
@@ -376,7 +379,8 @@ export default function ChallengeSearchBox({
           value={ville}
           onChange={setVille}
           items={villeItems}
-          allLabel="Toutes les villes"
+          allLabel="Villes"
+          allLabel2="Toutes les villes"
           placeholderSearch="Rechercher une ville"
           ariaLabel="Ville"
           loading={loading}

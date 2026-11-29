@@ -236,20 +236,21 @@ export function TalentPropositionCard({
           <h3 className="mt-2 text-[13px] md:text-base font-bold text-slate-900 leading-snug line-clamp-2 h-[2.25rem] md:h-[2.75rem]">
             {fullName}
           </h3>
-          <p className="mt-0.5 text-[11px] md:text-xs text-slate-600 leading-snug line-clamp-2 h-[1.9rem] md:h-[2.1rem]">
-            {profession}
-          </p>
-
-          {/* Emplacement toujours réservé, même sans lieu renseigné */}
-          <p className="mt-1.5 flex h-4 md:h-[1.125rem] items-center justify-center gap-1 text-[10.5px] md:text-xs text-slate-500">
-            {location && (
-              <>
-                <MapPin size={11} className="shrink-0" />
-                <span className="truncate">{location}</span>
-              </>
-            )}
-          </p>
         </Link>
+
+        <p className="mt-0.5 text-[11px] md:text-xs text-slate-600 leading-snug line-clamp-2 h-[1.9rem] md:h-[2.1rem]">
+          {profession}
+        </p>
+
+        {/* Emplacement toujours réservé, même sans lieu renseigné */}
+        <p className="mt-1.5 flex h-4 md:h-[1.125rem] items-center justify-center gap-1 text-[10.5px] md:text-xs text-slate-500">
+          {location && (
+            <>
+              <MapPin size={11} className="shrink-0" />
+              <span className="truncate">{location}</span>
+            </>
+          )}
+        </p>
 
         {(talent.collab_communs?.count > 0 ||
           talent.challenges_communs?.count > 0 ||
