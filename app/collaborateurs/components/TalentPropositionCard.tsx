@@ -144,10 +144,8 @@ export function TalentPropositionCard({
   const secondaires = secondaryNames(
     talent.domaines_secondaires ?? talent.domainesSecondaires,
   ).filter((n) => n !== principal);
-  const chips: string[] =
-    skills.length > 0
-      ? skills
-      : ([principal, ...secondaires].filter(Boolean) as string[]);
+  const chips: string[] = skills.length > 0 ? skills : [];
+  // : ([...secondaires, principal].filter(Boolean) as string[]);
 
   const hasChips = chips.length > 0;
 
@@ -302,8 +300,8 @@ export function TalentPropositionCard({
           )}
 
           {!hasChips && !bio && (
-            <p className="mx-3 md:mx-4 text-[11px] md:text-xs text-slate-400">
-              Découvrez son profil et échangez autour de vos projets.
+            <p className="mx-3 italic md:mx-4 text-[10px] md:text-xs text-slate-500">
+              Découvrez son profil et collaborez ensemble sur des projets.
             </p>
           )}
         </div>
