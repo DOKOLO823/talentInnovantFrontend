@@ -98,7 +98,7 @@ export default function TabsProjects({
     <div className="w-full">
       {/* Les challenges sont uniquement créés par des entreprises */}
       <h2 className="text-sm md:text-md text-gray-800 mb-8 border-l-4 border-orange-700 pl-3">
-        Projets issus des challenges créés par des entreprises :
+        Projets issus des challenges :
       </h2>
 
       {projectsData.length > 0 ? (
