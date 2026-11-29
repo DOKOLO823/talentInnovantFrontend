@@ -303,7 +303,7 @@ export function TalentPropositionCard({
             !bio &&
             talent.challenges_communs?.count == 0 &&
             talent.collab_communs?.count == 0 && (
-              <p className="mx-3 italic md:mx-4 text-[10px] md:text-xs text-slate-500">
+              <p className="mx-3 italic md:mx-4 text-[10px] md:text-xs text-slate-500 -mt-0.5 md:-mt-0">
                 Découvrez son profil et collaborez ensemble sur des projets.
               </p>
             )}
