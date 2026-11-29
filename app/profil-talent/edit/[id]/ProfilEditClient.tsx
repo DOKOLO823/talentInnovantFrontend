@@ -459,9 +459,9 @@ export default function ProfilEditClient({ userId }: { userId: string }) {
               </div>
             </div>
 
-            <div>
+            <div className="pt-5">
               <label className="text-sm font-semibold text-gray-600">
-                Établissement fréquenté (facultatif)
+                Établissement fréquenté
               </label>
               <select
                 className="mt-1 w-full border border-gray-200 bg-white rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-orange-500"
