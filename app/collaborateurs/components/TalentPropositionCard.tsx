@@ -299,11 +299,14 @@ export function TalentPropositionCard({
             </button>
           )}
 
-          {!hasChips && !bio && (
-            <p className="mx-3 italic md:mx-4 text-[10px] md:text-xs text-slate-500">
-              Découvrez son profil et collaborez ensemble sur des projets.
-            </p>
-          )}
+          {!hasChips &&
+            !bio &&
+            talent.challenges_communs?.count == 0 &&
+            talent.collab_communs?.count == 0 && (
+              <p className="mx-3 italic md:mx-4 text-[10px] md:text-xs text-slate-500">
+                Découvrez son profil et collaborez ensemble sur des projets.
+              </p>
+            )}
         </div>
 
         <div className="mt-auto pt-4">{renderActionButton()}</div>
