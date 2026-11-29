@@ -289,10 +289,9 @@ export default function ProfileClient() {
               />
             )}
           </div>
+          {isTalent && !isOwner && <ProfileCommunsRow userId={userData.id} />}
         </div>
       </div>
-
-      {isTalent && !isOwner && <ProfileCommunsRow userId={userData.id} />}
 
       {showPP && (
         <FullImageModal

@@ -313,7 +313,7 @@ export function ProfileCommunsRow({ userId }: { userId: number }) {
   if (!list || list.length === 0) return null;
 
   return (
-    <div className="w-full max-w-xs">
+    <div className="w-full md:w-auto max-w-xs cursor-pointer">
       <CommonCollabRow
         userId={userId}
         preloaded={list}
