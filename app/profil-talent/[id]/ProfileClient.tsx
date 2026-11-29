@@ -18,6 +18,7 @@ import apifile from "@/app/lib/apifile";
 import { Toaster } from "react-hot-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import CollabProfileAction from "./CollabProfileAction";
+import { ProfileCommunsRow } from "@/app/collaborateurs/components/CommonRows";
 
 // Onglets du profil : identifiant -> libellé affiché
 const TABS: Record<string, string> = {
@@ -137,6 +138,7 @@ export default function ProfileClient() {
           created_at: res.user.created_at || "-",
           domaine: res.domaine_principal,
           domaines_secondaires: res.domaines_secondaires,
+          institution: res.institution ?? null,
         };
 
         const transformedProjects =
@@ -290,6 +292,8 @@ export default function ProfileClient() {
         </div>
       </div>
 
+      {isTalent && !isOwner && <ProfileCommunsRow userId={userData.id} />}
+
       {showPP && (
         <FullImageModal
           src={userData.avatar}
@@ -307,7 +311,7 @@ export default function ProfileClient() {
       {/* TABS (STICKY) */}
       <div
         ref={tabsRef}
-        className="px-4 md:px-8 mt-6 border-b flex gap-6 bg-white sticky top-0 z-40 pt-4 overflow-x-auto no-scrollbar max-w-5xl mx-auto"
+        className="px-4 md:px-8 mt-6 border-b flex gap-6 bg-white sticky top-0 z-40 pt-4 overflow-x-auto no-scrollbar scrollbar-hide max-w-5xl mx-auto"
       >
         {Object.keys(TABS).map((tab) => (
           <button

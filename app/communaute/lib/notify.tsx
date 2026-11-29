@@ -6,6 +6,7 @@ import Link from "next/link";
 import toast, { type Toast } from "react-hot-toast";
 import type { ReactElement, ReactNode } from "react";
 import { AlertCircle, CheckCircle2, Loader2, X } from "lucide-react";
+import { loginHref } from "@/app/lib/authRedirect";
 
 export const LOGIN_PATH = "/auth/login"; // adapter si votre route de connexion est différente
 
@@ -66,7 +67,7 @@ export function promptLogin(
       >
         <p>{message}</p>
         <Link
-          href={LOGIN_PATH}
+          href={loginHref()}
           className="mt-1 inline-block font-semibold text-orange-700 hover:underline"
         >
           Se connecter

@@ -60,6 +60,9 @@ export default function TabsAbout({ user }: any) {
       <Item label="Domaine principal" value={user?.domaine?.nom} user={user} />
       <Item label="Domaines secondaires" value={secondaryDomains} />
       <Item label="Compétences" value={user?.skills?.join(", ")} />
+      {user?.institution && (
+        <Item label="Établissement fréquenté" value={user.institution} />
+      )}
 
       <Item
         label="Performance globale sur TALENT INNOVANT"

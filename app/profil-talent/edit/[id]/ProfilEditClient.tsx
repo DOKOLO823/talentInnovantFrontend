@@ -10,6 +10,11 @@ import apifile from "@/app/lib/apifile";
 import domaines from "@/domaines.json";
 import toast, { Toaster } from "react-hot-toast";
 import { useAuth } from "@/app/context/AuthContext";
+import {
+  UNIVERSITES,
+  INSTITUTION_OTHER,
+  INSTITUTION_OTHER_LABEL,
+} from "@/app/lib/institutions";
 
 const CAMEROON_GEO = {
   Adamaoua: ["Ngaoundéré", "Tignère", "Meiganga", "Banyo", "Tibati"],
@@ -67,6 +72,12 @@ export default function ProfilEditClient({ userId }: { userId: string }) {
             region: u.talent?.region || "",
             ville: u.talent?.ville || "",
             localisation: u.talent?.localisation || "",
+            institution: u.talent?.institution_id
+              ? String(u.talent.institution_id)
+              : u.talent?.institution_other_id
+                ? INSTITUTION_OTHER
+                : "",
+            institution_other: res.data.institution_autre || "",
           });
 
           setDomainesSecondaires(ds.map((d: any) => d.id));
@@ -138,6 +149,18 @@ export default function ProfilEditClient({ userId }: { userId: string }) {
     // Fichiers
     if (ppFile) formData.append("pp", ppFile);
     if (pcFile) formData.append("pc", pcFile);
+
+    // etablissement
+    const instId = /^\d+$/.test(talentData.institution)
+      ? talentData.institution
+      : "";
+    formData.append("institution_id", instId); // vide = retirer / remplacer
+    formData.append(
+      "institution_other_name",
+      talentData.institution === INSTITUTION_OTHER
+        ? talentData.institution_other.trim()
+        : "",
+    );
 
     try {
       const res = await apiFetch(`/talent/update-profil`, {
@@ -434,6 +457,51 @@ export default function ProfilEditClient({ userId }: { userId: string }) {
                   </div>
                 </div>
               </div>
+            </div>
+
+            <div>
+              <label className="text-sm font-semibold text-gray-600">
+                Établissement fréquenté (facultatif)
+              </label>
+              <select
+                className="mt-1 w-full border border-gray-200 bg-white rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-orange-500"
+                value={talentData.institution}
+                onChange={(e) =>
+                  setTalentData({
+                    ...talentData,
+                    institution: e.target.value,
+                    institution_other:
+                      e.target.value === INSTITUTION_OTHER
+                        ? talentData.institution_other
+                        : "",
+                  })
+                }
+              >
+                <option value="">Aucun établissement</option>
+                {UNIVERSITES.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+                <option value={INSTITUTION_OTHER}>
+                  {INSTITUTION_OTHER_LABEL}
+                </option>
+              </select>
+              {talentData.institution === INSTITUTION_OTHER && (
+                <input
+                  type="text"
+                  maxLength={150}
+                  placeholder="Nom de votre établissement"
+                  className="mt-2 w-full border border-gray-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-orange-500"
+                  value={talentData.institution_other}
+                  onChange={(e) =>
+                    setTalentData({
+                      ...talentData,
+                      institution_other: e.target.value,
+                    })
+                  }
+                />
+              )}
             </div>
 
             <div className="mt-8 flex justify-end">

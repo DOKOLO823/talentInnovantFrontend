@@ -26,6 +26,9 @@ import {
   Printer,
   LayoutDashboard,
   Info,
+  Phone,
+  Mail,
+  X,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { apiFetch } from "@/app/lib/api";
@@ -86,7 +89,7 @@ function Section({
           <h3 className="text-base md:text-lg font-bold text-slate-900">
             {title}
           </h3>
-          {subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}
+          {subtitle && <p className="text-xs text-slate-600">{subtitle}</p>}
         </div>
       </div>
       {children}
@@ -113,7 +116,7 @@ function Card({
         <h4 className="text-sm font-bold text-slate-800 mb-3">{title}</h4>
       )}
       {help && (
-        <p className="ti-no-print text-[11px] text-slate-500 leading-snug -mt-2 mb-3">
+        <p className="ti-no-print text-[11px] text-slate-600 leading-snug -mt-2 mb-3">
           {help}
         </p>
       )}
@@ -139,7 +142,7 @@ function StatCard({
     <div className="ti-avoid-break bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+          <p className="text-[11px] font-semibold text-slate-700 uppercase tracking-wider">
             {label}
           </p>
           <p className="text-2xl md:text-3xl font-bold text-slate-900 mt-1">
@@ -151,11 +154,11 @@ function StatCard({
         </div>
       </div>
       {hint && (
-        <p className="text-[11px] text-slate-500 mt-2 leading-snug">{hint}</p>
+        <p className="text-[11px] text-slate-600 mt-2 leading-snug">{hint}</p>
       )}
 
       {help && (
-        <p className="ti-no-print text-[11px] text-slate-400 mt-1 leading-snug">
+        <p className="ti-no-print text-[11px] text-slate-600 mt-1 leading-snug">
           {help}
         </p>
       )}
@@ -350,8 +353,8 @@ function ConnectesCard({
   const pc = total > 0 ? Math.round((connectes / total) * 100) : 0;
   return (
     <Card
-      title="Vues : connectés / déconnectés"
-      help="Connectés : visiteurs ayant un compte TALENT INNOVANT et identifiés. Déconnectés : visiteurs sans compte ou non identifiés (ils restent anonymes)."
+      title="Répartition des vues : connectés / déconnectés"
+      help="Répartition des vues totales (consultations de la page de votre challenge sur TALENT INNOVANT) selon le statut de connexion. Connectés : visiteurs ayant un compte sur TALENT INNOVANT et identifiés. Déconnectés : visiteurs sans compte connecté ou non identifiés."
     >
       {total === 0 ? (
         <Empty />
@@ -360,12 +363,14 @@ function ConnectesCard({
           <div className="h-3 rounded-full overflow-hidden bg-slate-200 flex">
             <div style={{ width: `${pc}%`, background: ORANGE }} />
           </div>
-          <div className="flex justify-between text-xs mt-3 text-slate-700">
+          <div className="flex justify-between gap-3 text-xs mt-3 text-slate-700">
             <span>
-              <b style={{ color: ORANGE }}>{nf(connectes)}</b> connectés ({pc}%)
+              <b style={{ color: ORANGE }}>{nf(connectes)}</b> vue(s) de
+              visiteurs connectés ({pc}%)
             </span>
             <span>
-              <b>{nf(deconnectes)}</b> déconnectés ({100 - pc}%)
+              <b>{nf(deconnectes)}</b> vue(s) de visiteurs déconnectés (
+              {100 - pc}%)
             </span>
           </div>
         </>
@@ -428,7 +433,7 @@ function InscritsCard({
   return (
     <Card
       title="Taux de conversion réel"
-      help="Part des talents ayant confirmé leur redirection qui se sont réellement inscrits sur votre plateforme. Vous seul connaissez ce chiffre : saisissez-le et le taux est calculé."
+      help="Ce taux est calculé à partir du nombre de talents redirigés vers votre plateforme depuis TALENT INNOVANT et du nombre de ceux qui s'y sont réellement inscrits. Renseignez le nombre d'inscriptions réelles que vous connaissez pour obtenir automatiquement le taux de conversion."
       className="md:col-span-2"
     >
       <div className="flex flex-col sm:flex-row sm:items-center gap-5">
@@ -436,7 +441,7 @@ function InscritsCard({
           <p className="text-4xl font-bold" style={{ color: ORANGE }}>
             {pct(taux)}
           </p>
-          <p className="text-[11px] text-slate-500 mt-1">
+          <p className="text-[11px] text-slate-600 mt-1">
             {n !== null && valid
               ? `${nf(n)} inscrit(s) pour ${nf(distincts)} visiteur(s) distinct(s) ayant confirmé`
               : "Renseignez le nombre d'inscrits pour calculer le taux."}
@@ -474,13 +479,101 @@ function InscritsCard({
               Saisissez un nombre entier positif.
             </p>
           )}
-          <p className="text-[11px] text-slate-400 mt-1">
+          <p className="text-[11px] text-slate-600 mt-1">
             Seul vous connaissez ce chiffre. Il est modifiable à tout moment et
             le taux est recalculé aussitôt.
           </p>
         </div>
       </div>
     </Card>
+  );
+}
+
+function ContactModal({
+  talent,
+  titre,
+  onClose,
+}: {
+  talent: any;
+  titre?: string;
+  onClose: () => void;
+}) {
+  const tel = talent.telephone ? String(talent.telephone) : "";
+  const subject = encodeURIComponent(
+    "Votre intérêt pour le challenge " + (titre || ""),
+  );
+  return (
+    <div
+      className="ti-no-print fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          onClick={onClose}
+          aria-label="Fermer"
+          className="absolute top-3 right-3 p-2 rounded-full text-slate-500 hover:bg-slate-100 transition"
+        >
+          <X size={20} />
+        </button>
+
+        <div className="text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={
+              talent.pp ? `${apifile}/${talent.pp}` : "/assets/images/pp2.png"
+            }
+            alt={talent.nom}
+            className="w-20 h-20 rounded-full object-cover mx-auto border border-slate-200"
+          />
+          <p className="font-bold text-slate-900 mt-3">{talent.nom}</p>
+          <p className="text-xs text-slate-600">
+            {talent.profession || "Innovateur"}
+          </p>
+        </div>
+
+        <div className="mt-5 space-y-3">
+          <a
+            href={`mailto:${talent.email}?subject=${subject}`}
+            className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:border-orange-700 hover:bg-orange-50 transition"
+          >
+            <Mail size={20} style={{ color: ORANGE }} className="shrink-0" />
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                Contacter par email
+              </p>
+              <p className="text-sm font-semibold text-slate-900 break-all">
+                {talent.email}
+              </p>
+            </div>
+          </a>
+
+          {tel ? (
+            <a
+              href={`tel:${tel}`}
+              className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:border-orange-700 hover:bg-orange-50 transition"
+            >
+              <Phone size={20} style={{ color: ORANGE }} className="shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                  Contacter par téléphone
+                </p>
+                <p className="text-sm font-semibold text-slate-900">{tel}</p>
+              </div>
+            </a>
+          ) : (
+            <div className="flex items-center gap-3 p-3 rounded-xl border border-dashed border-slate-200">
+              <Phone size={20} className="text-slate-400 shrink-0" />
+              <p className="text-sm text-slate-600">
+                Numéro de téléphone non renseigné.
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -501,6 +594,7 @@ function VisiteursList({
   const [err, setErr] = useState(false);
   const pageRef = useRef(0);
   const busy = useRef(false);
+  const [contactTalent, setContactTalent] = useState<any>(null);
 
   const load = useCallback(async () => {
     if (busy.current) return;
@@ -535,11 +629,7 @@ function VisiteursList({
     load();
   }, [load]);
 
-  const contact = (t: any) => {
-    // À remplacer par votre modal/flux de contact existant de l'espace entreprise si besoin
-    if (t.email)
-      window.location.href = `mailto:${t.email}?subject=${encodeURIComponent("Votre intérêt pour le challenge " + (titre || ""))}`;
-  };
+  const contact = (t: any) => setContactTalent(t);
 
   return (
     <div className="space-y-4">
@@ -591,6 +681,14 @@ function VisiteursList({
           </div>
         )}
       </div>
+
+      {contactTalent && (
+        <ContactModal
+          talent={contactTalent}
+          titre={titre}
+          onClose={() => setContactTalent(null)}
+        />
+      )}
     </div>
   );
 }
@@ -611,6 +709,11 @@ export default function ChallengeAnalytics({
   const [error, setError] = useState(false);
   const [generatedAt, setGeneratedAt] = useState("");
   const [subTab, setSubTab] = useState("overview");
+
+  const [exporting, setExporting] = useState(false);
+  const [pdfVisitors, setPdfVisitors] = useState<
+    { nom: string; profession: string | null }[] | null
+  >(null);
 
   const fetchStats = useCallback(async () => {
     try {
@@ -648,9 +751,33 @@ export default function ChallengeAnalytics({
     });
   }, []);
 
-  const exportPdf = () => {
+  const exportPdf = async () => {
+    if (exporting) return;
+    setExporting(true);
     setGeneratedAt(new Date().toLocaleString("fr-FR"));
-    setTimeout(() => window.print(), 350); // laisse recharts se redimensionner
+
+    // Challenge externe : on récupère la liste complète (nom + profession) pour le PDF
+    if (isExternal) {
+      try {
+        const res = await apiFetch(
+          `/challenge/visiteurs-externes-export/${challengeId}`,
+        );
+        if (res?.statut === 200) {
+          setPdfVisitors(res.data.items);
+        } else {
+          setPdfVisitors(null);
+          toast.error("Liste des visiteurs indisponible dans le PDF");
+        }
+      } catch {
+        setPdfVisitors(null);
+        toast.error("Liste des visiteurs indisponible dans le PDF");
+      }
+    }
+
+    setTimeout(() => {
+      window.print(); // laisse recharts et le tableau se rendre
+      setExporting(false);
+    }, 350);
   };
 
   if (loading) {
@@ -718,6 +845,8 @@ export default function ChallengeAnalytics({
           *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
           .ti-panel-off{height:auto !important;overflow:visible !important}
           .ti-panel + .ti-panel{margin-top:2.5rem}
+          .ti-print-table thead{display:table-header-group}
+.ti-print-table tr{break-inside:avoid}
         }
       `}</style>
 
@@ -754,9 +883,14 @@ export default function ChallengeAnalytics({
         </div>
         <button
           onClick={exportPdf}
-          className="ti-no-print flex items-center gap-2 px-4 py-2 rounded-lg bg-orange-700 hover:bg-orange-800 text-white text-sm font-bold transition-colors"
+          disabled={exporting}
+          className="ti-no-print flex items-center gap-2 px-4 py-2 rounded-lg bg-orange-700 hover:bg-orange-800 text-white text-sm font-bold transition-colors disabled:opacity-60"
         >
-          <Printer size={16} />{" "}
+          {exporting ? (
+            <Loader2 size={16} className="animate-spin" />
+          ) : (
+            <Printer size={16} />
+          )}{" "}
           <span className="hidden sm:inline">Exporter en PDF</span>
           <span className="sm:hidden">PDF</span>
         </button>
@@ -803,14 +937,13 @@ export default function ChallengeAnalytics({
                 label="Vues totales"
                 value={nf(o.vues_total)}
                 hint={`${nf(o.vues_connectes)} connectés · ${nf(o.vues_deconnectes)} déconnectés`}
-                help="Nombre de consultations de la page du challenge (une par navigateur), connecté ou non."
+                help="Nombre de consultations de la page de votre challenge sur TALENT INNOVANT par les talents connectés ou déconnectés."
               />
               <StatCard
                 icon={Users}
-                label="Visiteurs uniques (estimation)"
+                label="Visiteurs uniques"
                 value={nf(o.visiteurs_uniques)}
-                hint="Compte pour les connectés, identifiant anonyme du navigateur sinon."
-                help="Nombre de personnes différentes ayant consulté la page. C'est une estimation."
+                help="Nombre de talents ayant consulté la page de votre challenge sur TALENT INNOVANT en étant connectés."
               />
               {isExternal ? (
                 <>
@@ -825,7 +958,7 @@ export default function ChallengeAnalytics({
                     icon={UserCheck}
                     label="Visiteurs distincts ayant confirmé"
                     value={nf(o.visiteurs_distincts)}
-                    help="Nombre de talents différents ayant cliqué. Un talent qui clique plusieurs fois n'est compté qu'une fois."
+                    help="Nombre de talents différents ayant confirmé leur redirection vers votre plateforme. Un même talent est comptabilisé une seule fois, même s'il confirme plusieurs fois."
                   />
                   <StatCard
                     icon={Target}
@@ -862,10 +995,10 @@ export default function ChallengeAnalytics({
                 icon={Share2}
                 label="Partages enregistrés"
                 value={nf(o.partages)}
-                help="Nombre de partages effectués par des utilisateurs connectés."
+                help="Nombre de partages effectués par des utilisateurs connectés. Les partages effectués par des utilisateurs non connectés ne sont pas enregistrés."
               />
             </div>
-            <div className="flex items-start gap-2 text-[11px] text-slate-500 leading-relaxed">
+            <div className="flex items-start gap-2 text-[11px] text-slate-600 leading-relaxed">
               <Info size={14} className="shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <p>
@@ -875,9 +1008,8 @@ export default function ChallengeAnalytics({
                 </p>
                 {isExternal && (
                   <p>
-                    Un clic de confirmation indique une demande de redirection :
-                    il ne prouve ni le chargement de la plateforme externe ni le
-                    dépôt d'une candidature.
+                    Un clic de confirmation indique une redirection du talent
+                    vers votre platforme
                   </p>
                 )}
                 {!isExternal && o.participants_avant_suivi > 0 && (
@@ -904,14 +1036,14 @@ export default function ChallengeAnalytics({
                   title="Évolution quotidienne des vues"
                   data={data.vues_par_jour}
                   label="Vues"
-                  help="Nombre de consultations de la page, jour par jour, depuis le début du suivi."
+                  help="Nombre de consultations de la page de votre challenge sur TALENT INNOVANT, jour après jour depuis le début du suivi."
                 />
               </div>
               <ProvenanceCard
                 title="Provenance du trafic"
                 rows={data.provenance_vues}
                 unit="vues"
-                help="D'où viennent les visiteurs : lien partagé sur WhatsApp, Facebook ou LinkedIn, ou directement sur TALENT INNOVANT (accueil, recherche, notification, lien copié…)."
+                help="D'où viennent les visiteurs de la page de votre challenge sur TALENT INNOVANT ?"
               />
               <ConnectesCard
                 connectes={o.vues_connectes}
@@ -947,12 +1079,12 @@ export default function ChallengeAnalytics({
                   <PieCard
                     title="Visiteurs ayant confirmé par région"
                     data={data.visiteurs_par_region}
-                    help="Région indiquée dans le profil des talents ayant cliqué. « Région non renseignée » : profil sans région."
+                    help="Nombre de talents ayant été redirigés vers votre plateforme depuis TALENT INNOVANT, répartis selon leur région."
                   />
                   <PieCard
                     title="Visiteurs ayant confirmé par domaine"
                     data={data.visiteurs_par_domaine}
-                    help="Domaine principal indiqué dans le profil des talents ayant cliqué."
+                    help="Nombre de talents ayant été redirigés vers votre plateforme depuis TALENT INNOVANT, répartis selon leur domaine."
                   />
                   <div className="md:col-span-2">
                     <ProvenanceCard
@@ -973,13 +1105,57 @@ export default function ChallengeAnalytics({
             >
               <Section
                 title="Liste des visiteurs"
-                subtitle="Talents ayant confirmé leur redirection (chacun n'apparaît qu'une fois)."
+                subtitle="Liste des talents ayant été redirigés vers votre plateforme depuis TALENT INNOVANT. Chaque talent apparaît une seule fois."
               >
                 <VisiteursList
                   challengeId={challengeId}
                   total={o.visiteurs_distincts}
                   titre={titre}
                 />
+
+                {/* Tableau visible uniquement dans le PDF (les cartes restent à l'écran) */}
+                {pdfVisitors && (
+                  <div className="ti-print-only mt-3">
+                    {pdfVisitors.length === 0 ? (
+                      <p className="text-sm text-slate-700">Aucun visiteur.</p>
+                    ) : (
+                      <table className="ti-print-table w-full border-collapse text-[11px]">
+                        <thead>
+                          <tr
+                            style={{ background: "#111111", color: "#ffffff" }}
+                          >
+                            <th className="text-left px-2 py-1.5 w-10">N°</th>
+                            <th className="text-left px-2 py-1.5">Nom</th>
+                            <th className="text-left px-2 py-1.5">
+                              Profession
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {pdfVisitors.map((v, i) => (
+                            <tr
+                              key={i}
+                              style={{
+                                background: i % 2 ? "#FFF4EC" : "#ffffff",
+                                borderBottom: "1px solid #e5e7eb",
+                              }}
+                            >
+                              <td className="px-2 py-1.5 text-slate-600">
+                                {i + 1}
+                              </td>
+                              <td className="px-2 py-1.5 font-semibold text-slate-900">
+                                {v.nom}
+                              </td>
+                              <td className="px-2 py-1.5 text-slate-800">
+                                {v.profession || "—"}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                )}
               </Section>
             </div>
           </>

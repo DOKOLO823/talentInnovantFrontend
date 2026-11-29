@@ -6,7 +6,12 @@ import { ArrowLeft, Eye, EyeOff, LogIn } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/app/lib/api";
 import { useAuth } from "@/app/context/AuthContext";
-import BackButton from "@/app/components/BackButton";
+import { useEffect } from "react";
+import {
+  readAuthContext,
+  authQuery,
+  resolveAuthTarget,
+} from "@/app/lib/authRedirect";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -21,6 +26,11 @@ export default function LoginPage() {
     general?: string;
   }>({});
   const [loading, setLoading] = useState(false);
+
+  const [ctxQs, setCtxQs] = useState("");
+  useEffect(() => {
+    setCtxQs(authQuery(readAuthContext(window.location.search)));
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,18 +86,18 @@ export default function LoginPage() {
 
       // ✅ Login réussi
       if (res?.status === 200) {
-        setAuth({
-          token: res.token,
-          user: res.user,
-          talent: res.talent,
-        });
+        setAuth({ token: res.token, user: res.user, talent: res.talent });
 
-        // 🔀 Redirection selon rôle
-        if (res?.user?.statut === "talent") {
-          router.replace("/home-talent");
-        } else {
-          router.replace("/home-entreprise");
-        }
+        // Ressource consultée avant la connexion (challenge ou projet), sinon accueil comme avant
+        const cible = await resolveAuthTarget(
+          readAuthContext(window.location.search),
+        );
+        router.replace(
+          cible ??
+            (res?.user?.statut === "talent"
+              ? "/home-talent"
+              : "/home-entreprise"),
+        );
       }
     } catch (error) {
       setErrors({
@@ -202,7 +212,7 @@ export default function LoginPage() {
           <p className="text-center text-gray-700 text-sm">
             Vous n’avez pas de compte ?{" "}
             <Link
-              href="/auth/register-talent"
+              href={"/auth/register-talent" + ctxQs}
               className="text-orange-700 hover:underline font-semibold"
             >
               S’inscrire

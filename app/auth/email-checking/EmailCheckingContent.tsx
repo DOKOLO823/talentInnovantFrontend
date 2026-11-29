@@ -5,6 +5,7 @@ import { useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { apiFetch } from "@/app/lib/api";
 import { useAuth } from "@/app/context/AuthContext";
+import { readAuthContext, resolveAuthTarget } from "@/app/lib/authRedirect";
 
 // Composant interne contenant la logique useSearchParams
 function EmailCheckingContent() {
@@ -29,14 +30,18 @@ function EmailCheckingContent() {
           setAuth({
             token: res.token,
             user: res.user,
-            talent: res.talent
+            talent: res.talent,
           });
 
-          if (res?.user?.statut === "talent") {
-            router.replace("/home-talent");
-          } else {
-            router.replace("/home-entreprise");
-          }
+          const cible = await resolveAuthTarget(
+            readAuthContext(window.location.search),
+          );
+          router.replace(
+            cible ??
+              (res?.user?.statut === "talent"
+                ? "/home-talent"
+                : "/home-entreprise"),
+          );
         }
       } catch (error) {
         console.error("Erreur vérification email :", error);
@@ -68,11 +73,13 @@ function EmailCheckingContent() {
 // Composant principal exporté
 export default function EmailChecking() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 px-4">
-        <div className="h-12 w-12 border-4 border-gray-200 border-t-orange-500 rounded-full animate-spin" />
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 px-4">
+          <div className="h-12 w-12 border-4 border-gray-200 border-t-orange-500 rounded-full animate-spin" />
+        </div>
+      }
+    >
       <EmailCheckingContent />
     </Suspense>
   );

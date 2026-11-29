@@ -5,10 +5,13 @@ import { AlertCircle, Mail } from "lucide-react";
 import { useState, useEffect, Suspense } from "react";
 import { apiFetch } from "@/app/lib/api";
 import { useSearchParams } from "next/navigation";
+import { readAuthContext, authQuery } from "@/app/lib/authRedirect";
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
   const emailFromUrl = searchParams.get("email") || "";
+
+  const authCtx = readAuthContext(searchParams.toString());
 
   const [email, setEmail] = useState(emailFromUrl);
   const [showEmailInput, setShowEmailInput] = useState(false);
@@ -43,7 +46,7 @@ function VerifyEmailContent() {
     try {
       const response = await apiFetch("/resend-link-verify", {
         method: "POST",
-        body: JSON.stringify({ email: emailToSend }),
+        body: JSON.stringify({ email: emailToSend, ...authCtx }),
       });
 
       if (response.statut === 200) {
@@ -191,7 +194,10 @@ function VerifyEmailContent() {
         </div>
 
         <div className="text-center">
-          <a href="/auth/login" className="text-orange-700 font-medium text-sm">
+          <a
+            href={"/auth/login" + authQuery(authCtx)}
+            className="text-orange-700 font-medium text-sm"
+          >
             Retour à la connexion
           </a>
         </div>

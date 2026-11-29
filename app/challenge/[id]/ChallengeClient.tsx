@@ -38,6 +38,7 @@ import {
   AlertCircle,
   Scale,
   Trash2,
+  Download,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -64,6 +65,7 @@ import { useChallengeView } from "@/app/hooks/useChallengeView";
 import DiscoverChallenges from "@/app/components/DiscoverChallenges";
 // provenance du user
 import { getProvenanceParam } from "@/lib/provenance";
+import { useAuthHrefs } from "@/app/lib/authRedirect";
 import ProvenanceBadge from "@/app/components/ProvenanceBadge";
 
 // "3 jours", "1 heure"...
@@ -349,6 +351,7 @@ const LoginRequiredModal = ({
   isOpen: boolean;
   onClose: () => void;
 }) => {
+  const { login, register } = useAuthHrefs();
   if (!isOpen) return null;
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
@@ -366,13 +369,13 @@ const LoginRequiredModal = ({
           </p>
           <div className="space-y-3">
             <a
-              href="/auth/login"
+              href={login}
               className="flex items-center justify-center gap-2 w-full py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-xl transition-all shadow-lg shadow-orange-200"
             >
               Se connecter
             </a>
             <a
-              href="/auth/register-talent"
+              href={register}
               className="flex items-center justify-center gap-2 w-full py-3 bg-white border-2 border-gray-100 hover:border-orange-200 text-gray-700 font-bold rounded-xl transition-all"
             >
               <UserPlus className="w-4 h-4" />
@@ -964,7 +967,20 @@ export default function ChallengeClient() {
             />
           )}
           {activeTab === "evaluate" && (
-            <EvaluateProjectsSection challenge={challenge} isJury={isJury} />
+            <EvaluateProjectsSection
+              challenge={challenge}
+              isJury={isJury}
+              isOwner={isOwner}
+            />
+          )}
+
+          {activeTab === "participants" && (
+            <ParticipantsSection
+              challengeId={challengeId}
+              currentUser={currentUser}
+              challengeTitre={challenge?.titre}
+              canExport={isOwner || isAdmin}
+            />
           )}
           {activeTab === "overview" && (
             <OverviewSection challenge={challenge} />
@@ -1002,12 +1018,7 @@ export default function ChallengeClient() {
               }
             />
           )}
-          {activeTab === "participants" && (
-            <ParticipantsSection
-              challengeId={challengeId}
-              currentUser={currentUser}
-            />
-          )}
+
           {activeTab === "results" && (
             <ResultsSection
               challenge={challenge}
@@ -1516,7 +1527,7 @@ function EditMesNotesModal({
 // ──────────────────────────────────────────────────────────────────
 // COMPOSANT PRINCIPAL
 // ──────────────────────────────────────────────────────────────────
-function EvaluateProjectsSection({ challenge, isJury }: any) {
+function EvaluateProjectsSection({ challenge, isJury, isOwner }: any) {
   const [activeSubTab, setActiveSubTab] = useState(
     challenge?.typeevaluation?.type?.toLowerCase() !== "vote"
       ? "a_evaluer"
@@ -1535,6 +1546,30 @@ function EvaluateProjectsSection({ challenge, isJury }: any) {
 
   // corbeille
   const [showCorbeilleModal, setShowCorbeilleModal] = useState(false);
+
+  // exporter les projets en pdf
+  const [exportingProjects, setExportingProjects] = useState(false);
+  const [projectsExport, setProjectsExport] = useState<any>(null);
+  const [generatedAt, setGeneratedAt] = useState("");
+
+  const exportProjects = async () => {
+    if (exportingProjects) return;
+    setExportingProjects(true);
+    try {
+      const res = await apiFetch(`/challenge/projets-export/${challenge?.id}`);
+      if (res?.statut === 200) {
+        setProjectsExport(res.data);
+        setGeneratedAt(new Date().toLocaleString("fr-FR"));
+        setTimeout(() => window.print(), 350);
+      } else {
+        toast.error(res?.message || "Export impossible");
+      }
+    } catch {
+      toast.error("Erreur de connexion");
+    } finally {
+      setExportingProjects(false);
+    }
+  };
 
   // Sous-tab IA (uniquement dans a_evaluer)
   const [activeEligibiliteTab, setActiveEligibiliteTab] = useState<
@@ -1690,45 +1725,62 @@ function EvaluateProjectsSection({ challenge, isJury }: any) {
           </button>
         </div>
 
-        {activeSubTab === "a_evaluer" && (
-          <button
-            onClick={() => setShowCorbeilleModal(true)}
-            className="flex items-center gap-2 px-6 py-2 rounded-xl text-xs lg:text-sm bg-white hover:scale-105 border border-black text-black hover:border-orange-200 hover:text-orange-700 hover:bg-orange-50 transition-all active:scale-[0.98]"
-          >
-            <Trash2 size={16} color="black" /> Corbeille des projets
-            {projetsCorbeille.length > 0 && (
-              <span className="ml-1 px-2 py-0.5 bg-orange-100 text-orange-700 rounded-full text-[10px]">
-                {projetsCorbeille.length}
-              </span>
-            )}
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {isOwner && (
+            <button
+              onClick={exportProjects}
+              disabled={exportingProjects}
+              className="flex items-center gap-2 px-6 py-2 rounded-xl text-xs lg:text-sm bg-white border border-black text-black hover:border-orange-200 hover:text-orange-700 hover:bg-orange-50 transition-all active:scale-[0.98] disabled:opacity-50"
+            >
+              {exportingProjects ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <Download size={16} />
+              )}{" "}
+              Exporter
+            </button>
+          )}
 
-        {activeSubTab === "provisoire" && (
-          <button
-            onClick={() => {
-              if (canPublish) setShowPublishConfirm(true);
-            }}
-            disabled={!canPublish || isPublishing}
-            className={`flex items-center gap-2 px-6 py-2.5 rounded-xl font-black text-xs transition-all ${
-              challenge?.resultatdisponible == 1
-                ? "bg-green-50 text-green-700 border border-green-200 cursor-default"
-                : !canPublish
-                  ? "bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
-                  : "bg-orange-700 text-white hover:bg-orange-800 shadow-lg active:scale-[0.98]"
-            }`}
-          >
-            {resultatDisponible == 1 ? (
-              <>
-                <CheckCircle size={16} /> RÉSULTATS DÉJÀ PUBLIÉS
-              </>
-            ) : (
-              <>
-                <Send size={16} /> PUBLIER LES RÉSULTATS
-              </>
-            )}
-          </button>
-        )}
+          {activeSubTab === "a_evaluer" && (
+            <button
+              onClick={() => setShowCorbeilleModal(true)}
+              className="flex items-center gap-2 px-6 py-2 rounded-xl text-xs lg:text-sm bg-white hover:scale-105 border border-black text-black hover:border-orange-200 hover:text-orange-700 hover:bg-orange-50 transition-all active:scale-[0.98]"
+            >
+              <Trash2 size={16} color="black" /> Corbeille des projets
+              {projetsCorbeille.length > 0 && (
+                <span className="ml-1 px-2 py-0.5 bg-orange-100 text-orange-700 rounded-full text-[10px]">
+                  {projetsCorbeille.length}
+                </span>
+              )}
+            </button>
+          )}
+
+          {activeSubTab === "provisoire" && (
+            <button
+              onClick={() => {
+                if (canPublish) setShowPublishConfirm(true);
+              }}
+              disabled={!canPublish || isPublishing}
+              className={`flex items-center gap-2 px-6 py-2.5 rounded-xl font-black text-xs transition-all ${
+                challenge?.resultatdisponible == 1
+                  ? "bg-green-50 text-green-700 border border-green-200 cursor-default"
+                  : !canPublish
+                    ? "bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
+                    : "bg-orange-700 text-white hover:bg-orange-800 shadow-lg active:scale-[0.98]"
+              }`}
+            >
+              {resultatDisponible == 1 ? (
+                <>
+                  <CheckCircle size={16} /> RÉSULTATS DÉJÀ PUBLIÉS
+                </>
+              ) : (
+                <>
+                  <Send size={16} /> PUBLIER LES RÉSULTATS
+                </>
+              )}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* ── SOUS-TABS ÉLIGIBILITÉ (uniquement dans a_evaluer) ── */}
@@ -1947,6 +1999,111 @@ function EvaluateProjectsSection({ challenge, isJury }: any) {
         challenge={challenge}
         onToggleCorbeille={handleToggleCorbeille}
       />
+
+      {isOwner && projectsExport && (
+        <>
+          <style>{`
+      #ti-projects-report{display:none}
+      @media print{
+        @page{size:A4 landscape;margin:10mm}
+        body *{visibility:hidden !important}
+        #ti-projects-report,#ti-projects-report *{visibility:visible !important}
+        #ti-projects-report{display:block !important;position:absolute;left:0;top:0;width:100%;margin:0 !important}
+        #ti-projects-report thead{display:table-header-group}
+        #ti-projects-report tr{break-inside:avoid}
+        *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      }
+    `}</style>
+          <div id="ti-projects-report">
+            <div
+              className="pb-3 mb-4 border-b-2"
+              style={{ borderColor: "#E65C00" }}
+            >
+              <p
+                className="text-xs font-bold tracking-widest"
+                style={{ color: "#E65C00" }}
+              >
+                TALENT INNOVANT
+              </p>
+              <h1 className="text-2xl font-bold text-black mt-1">
+                Liste des projets soumis
+              </h1>
+              <p className="text-sm text-gray-800 mt-1">
+                Challenge : <b>{projectsExport.titre}</b>
+              </p>
+              <p className="text-sm text-gray-800">
+                Nombre total de projets : <b>{projectsExport.total}</b>
+              </p>
+              <p className="text-[11px] text-gray-500 mt-1">
+                Document généré le {generatedAt}. Les réponses de plus de{" "}
+                {projectsExport.max_chars} caractères sont abrégées (…).
+                {projectsExport.truncated &&
+                  " La liste est limitée aux 2 000 premiers projets."}
+              </p>
+            </div>
+
+            <table
+              className="w-full border-collapse text-[9px]"
+              style={{ tableLayout: "fixed" }}
+            >
+              <thead>
+                <tr style={{ background: "#111111", color: "#ffffff" }}>
+                  <th
+                    className="text-left px-2 py-1.5 align-top"
+                    style={{ width: "14%" }}
+                  >
+                    Participant
+                  </th>
+                  {projectsExport.columns.map((c: any) => (
+                    <th
+                      key={c.id}
+                      className="text-left px-2 py-1.5 align-top"
+                      style={{
+                        width: `${86 / Math.max(projectsExport.columns.length, 1)}%`,
+                      }}
+                    >
+                      {c.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {projectsExport.rows.map((r: any, i: number) => (
+                  <tr
+                    key={i}
+                    style={{
+                      background: i % 2 ? "#FFF4EC" : "#ffffff",
+                      borderBottom: "1px solid #e5e7eb",
+                    }}
+                  >
+                    <td
+                      className="px-2 py-1.5 align-top font-semibold text-black"
+                      style={{ wordBreak: "break-word" }}
+                    >
+                      {r.participant}
+                    </td>
+                    {projectsExport.columns.map((c: any) => (
+                      <td
+                        key={c.id}
+                        className="px-2 py-1.5 align-top text-gray-800"
+                        style={{ wordBreak: "break-word" }}
+                      >
+                        {r.values?.[c.id] || "—"}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {projectsExport.rows.length === 0 && (
+              <p className="text-sm text-gray-700 mt-3">
+                Aucun projet soumis pour le moment.
+              </p>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -2399,6 +2556,7 @@ function OverviewSection({ challenge }: any) {
 }
 
 function ProjectsSection({ challenge, currentUser, isOwner }: any) {
+  const { login, register } = useAuthHrefs();
   const [activeSubTab, setActiveSubTab] = useState("tous");
   const [data, setData] = useState({ posts: [], top_posts: [], my_posts: [] });
   const [loading, setLoading] = useState(true);
@@ -2469,13 +2627,13 @@ function ProjectsSection({ challenge, currentUser, isOwner }: any) {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
-              href="/auth/login"
+              href={login}
               className="px-6 py-2.5 bg-orange-700 text-white rounded-full font-bold text-sm hover:bg-orange-800 transition-colors w-full sm:w-auto"
             >
               Se connecter
             </Link>
             <Link
-              href="/auth/register-talent"
+              href={register}
               className="px-6 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-full font-bold text-sm hover:bg-gray-50 transition-colors w-full sm:w-auto"
             >
               S'inscrire
@@ -2652,13 +2810,24 @@ function ListSection({ title, data }: { title: string; data: any }) {
 function ParticipantsSection({
   challengeId,
   currentUser,
+  challengeTitre,
+  canExport,
 }: {
   challengeId: string;
   currentUser: any;
+  challengeTitre?: string;
+  canExport?: boolean;
 }) {
+  const { login, register } = useAuthHrefs();
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [generatedAt, setGeneratedAt] = useState("");
   const router = useRouter();
+
+  const exportPdf = () => {
+    setGeneratedAt(new Date().toLocaleString("fr-FR"));
+    setTimeout(() => window.print(), 300);
+  };
 
   useEffect(() => {
     if (currentUser) {
@@ -2675,13 +2844,22 @@ function ParticipantsSection({
 
   return (
     <div className="w-full py-4">
-      {/* En-tête : Icône + Nombre + Participants */}
       {!loading && currentUser && (
-        <div className="flex items-center gap-2 mb-6 px-1 text-gray-800">
-          <Users size={20} className="text-gray-500 text-orange-700" />
-          <h4 className="text-lg font-bold">
-            {list?.length} participant{list?.length > 1 ? "s" : ""}
-          </h4>
+        <div className="flex items-center justify-between gap-3 mb-6 px-1 text-gray-800">
+          <div className="flex items-center gap-2">
+            <Users size={20} className="text-gray-500 text-orange-700" />
+            <h4 className="text-lg font-bold">
+              {list?.length} participant{list?.length > 1 ? "s" : ""}
+            </h4>
+          </div>
+          {canExport && list?.length > 0 && (
+            <button
+              onClick={exportPdf}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-orange-700 hover:bg-orange-800 text-white text-sm font-bold transition-colors"
+            >
+              <Download size={16} /> Exporter en PDF
+            </button>
+          )}
         </div>
       )}
 
@@ -2694,13 +2872,13 @@ function ParticipantsSection({
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
-              href="/auth/login"
+              href={login}
               className="px-6 py-2.5 bg-orange-700 text-white rounded-full font-bold text-sm hover:bg-orange-800 transition-colors w-full sm:w-auto"
             >
               Se connecter
             </Link>
             <Link
-              href="/auth/register-talent"
+              href={register}
               className="px-6 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-full font-bold text-sm hover:bg-gray-50 transition-colors w-full sm:w-auto"
             >
               S'inscrire
@@ -2776,11 +2954,82 @@ function ParticipantsSection({
           )
         )}
       </div>
+
+      {canExport && (
+        <>
+          <style>{`
+      #ti-participants-report{display:none}
+      @media print{
+        @page{size:A4;margin:12mm}
+        body *{visibility:hidden !important}
+        #ti-participants-report,#ti-participants-report *{visibility:visible !important}
+        #ti-participants-report{display:block !important;position:absolute;left:0;top:0;width:100%}
+        #ti-participants-report thead{display:table-header-group}
+        #ti-participants-report tr{break-inside:avoid}
+        *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      }
+    `}</style>
+          <div id="ti-participants-report">
+            <div
+              className="pb-3 mb-4 border-b-2"
+              style={{ borderColor: "#E65C00" }}
+            >
+              <p
+                className="text-sm font-black tracking-[0.25em]"
+                style={{ color: "#E65C00" }}
+              >
+                INSCRITS TALENT INNOVANT
+              </p>
+              <h1 className="text-2xl font-bold text-black mt-1">
+                Liste des participants
+              </h1>
+              <p className="text-sm text-gray-800 mt-1">
+                Challenge : <b>{challengeTitre}</b>
+              </p>
+              <p className="text-sm text-gray-800">
+                Nombre total de participants : <b>{list?.length}</b>
+              </p>
+              <p className="text-xs text-gray-500 mt-1">
+                Document généré le {generatedAt}
+              </p>
+            </div>
+            <table className="w-full border-collapse text-[12px]">
+              <thead>
+                <tr style={{ background: "#111111", color: "#ffffff" }}>
+                  <th className="text-left px-2 py-2 w-12">N°</th>
+                  <th className="text-left px-2 py-2">Nom</th>
+                  <th className="text-left px-2 py-2">Profession</th>
+                </tr>
+              </thead>
+              <tbody>
+                {list?.map((p: any, i: number) => (
+                  <tr
+                    key={i}
+                    style={{
+                      background: i % 2 ? "#FFF4EC" : "#ffffff",
+                      borderBottom: "1px solid #e5e7eb",
+                    }}
+                  >
+                    <td className="px-2 py-2 text-gray-600">{i + 1}</td>
+                    <td className="px-2 py-2 font-semibold text-black">
+                      {p.talent?.nom || "Participant"}
+                    </td>
+                    <td className="px-2 py-2 text-gray-800">
+                      {p.talent?.profession || "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   );
 }
 
 function ResultsSection({ challenge, isOwner, currentUser }: any) {
+  const { login, register } = useAuthHrefs();
   const [results, setResults] = useState([]);
   const [activeSubTab, setActiveSubTab] = useState("winners");
   const [loading, setLoading] = useState(true);
@@ -2943,13 +3192,13 @@ function ResultsSection({ challenge, isOwner, currentUser }: any) {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
-              href="/auth/login"
+              href={login}
               className="px-6 py-2.5 bg-orange-700 text-white rounded-full font-bold text-sm hover:bg-orange-800 transition-colors w-full sm:w-auto"
             >
               Se connecter
             </Link>
             <Link
-              href="/auth/register-talent"
+              href={register}
               className="px-6 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-full font-bold text-sm hover:bg-gray-50 transition-colors w-full sm:w-auto"
             >
               S'inscrire

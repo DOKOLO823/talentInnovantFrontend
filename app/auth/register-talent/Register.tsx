@@ -5,7 +5,17 @@ import { apiFetch } from "@/app/lib/api";
 import domaines from "@/domaines.json";
 import { useRouter } from "next/navigation";
 import BackButton from "@/app/components/BackButton";
-import { ArrowLeft, Check, ChevronDown } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Eye, EyeOff } from "lucide-react";
+import {
+  readAuthContext,
+  authQuery,
+  type AuthContext,
+} from "@/app/lib/authRedirect";
+import {
+  UNIVERSITES,
+  INSTITUTION_OTHER,
+  INSTITUTION_OTHER_LABEL,
+} from "@/app/lib/institutions";
 
 export default function Register() {
   const router = useRouter();
@@ -22,6 +32,13 @@ export default function Register() {
 
   const [errors, setErrors] = useState<any>({});
 
+  const [showPassword, setShowPassword] = useState(false); // masqué par défaut, partagé par les 2 champs
+
+  const [authCtx, setAuthCtx] = useState<AuthContext>({});
+  useEffect(() => {
+    setAuthCtx(readAuthContext(window.location.search));
+  }, []);
+
   const [form, setForm] = useState({
     nom: "",
     email: "",
@@ -31,6 +48,8 @@ export default function Register() {
     region: "",
     domaine_principal: "",
     domaines_secondaires: [] as string[],
+    institution: "", // "" | id d'université | "other"
+    institution_other: "",
   });
 
   // Fermer le dropdown si on clique ailleurs sur la page
@@ -107,6 +126,12 @@ export default function Register() {
     if (form.domaines_secondaires.length > 3)
       err.domaines_secondaires = "Maximum 3 domaines secondaires";
 
+    if (form.institution === INSTITUTION_OTHER) {
+      const n = form.institution_other.trim();
+      if (n.length > 0 && n.length < 2)
+        err.institution_other = "Nom trop court";
+    }
+
     setErrors(err);
     return Object.keys(err).length === 0;
   };
@@ -138,6 +163,24 @@ export default function Register() {
         domaines_secondaires: form.domaines_secondaires.map((id) =>
           parseInt(id),
         ),
+
+        ...(/^\d+$/.test(form.institution)
+          ? { institution_id: parseInt(form.institution) }
+          : {}),
+        ...(form.institution === INSTITUTION_OTHER &&
+        form.institution_other.trim()
+          ? { institution_other_name: form.institution_other.trim() }
+          : {}),
+        // ressource consultée avant l'inscription (transmise au lien de vérification e-mail)
+        ...(authCtx.challenge_id
+          ? {
+              challenge_id: parseInt(authCtx.challenge_id),
+              ...(authCtx.p ? { p: authCtx.p } : {}),
+            }
+          : {}),
+        ...(authCtx.project_id
+          ? { project_id: parseInt(authCtx.project_id) }
+          : {}),
       };
 
       const response = await apiFetch("/inscription", {
@@ -153,7 +196,7 @@ export default function Register() {
         );
         // Redirection vers la page de vérification email avec l'email en paramètre
         router.push(
-          `/auth/verify-email?email=${encodeURIComponent(form.email)}`,
+          `/auth/verify-email?email=${encodeURIComponent(form.email)}${authQuery(authCtx, "&")}`,
         );
       } else if (response.statut === 422) {
         // Erreurs de validation
@@ -291,12 +334,34 @@ export default function Register() {
 
                   <div>
                     <label className="block text-sm">Mot de passe</label>
-                    <input
-                      type="password"
-                      className="w-full mt-1 p-3 border rounded-lg"
-                      value={form.password}
-                      onChange={(e) => handleChange("password", e.target.value)}
-                    />
+
+                    <div className="relative">
+                      <input
+                        type={showPassword ? "text" : "password"}
+                        className="w-full mt-1 p-3 pr-12 border rounded-lg"
+                        value={form.password}
+                        onChange={(e) =>
+                          handleChange("password", e.target.value)
+                        }
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label={
+                          showPassword
+                            ? "Masquer le mot de passe"
+                            : "Afficher le mot de passe"
+                        }
+                        className="absolute right-4 top-1/2 -translate-y-1/2 mt-0.5 text-gray-400 hover:text-gray-700"
+                      >
+                        {showPassword ? (
+                          <EyeOff size={20} />
+                        ) : (
+                          <Eye size={20} />
+                        )}
+                      </button>
+                    </div>
+
                     {errors.password && (
                       <span className="text-red-500 text-sm">
                         {errors.password}
@@ -308,12 +373,34 @@ export default function Register() {
                     <label className="block text-sm">
                       Confirmer mot de passe
                     </label>
-                    <input
-                      type="password"
-                      className="w-full mt-1 p-3 border rounded-lg"
-                      value={form.confirm}
-                      onChange={(e) => handleChange("confirm", e.target.value)}
-                    />
+
+                    <div className="relative">
+                      <input
+                        type={showPassword ? "text" : "password"}
+                        className="w-full mt-1 p-3 pr-12 border rounded-lg"
+                        value={form.confirm}
+                        onChange={(e) =>
+                          handleChange("confirm", e.target.value)
+                        }
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        aria-label={
+                          showPassword
+                            ? "Masquer le mot de passe"
+                            : "Afficher le mot de passe"
+                        }
+                        className="absolute right-4 top-1/2 -translate-y-1/2 mt-0.5 text-gray-400 hover:text-gray-700"
+                      >
+                        {showPassword ? (
+                          <EyeOff size={20} />
+                        ) : (
+                          <Eye size={20} />
+                        )}
+                      </button>
+                    </div>
+
                     {errors.confirm && (
                       <span className="text-red-500 text-sm">
                         {errors.confirm}
@@ -598,6 +685,58 @@ export default function Register() {
                     </div>
                   </div>
 
+                  {/* ÉTABLISSEMENT (facultatif) */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                      Établissement fréquenté{" "}
+                      <span className="text-gray-400 font-normal"></span>
+                    </label>
+                    <select
+                      value={form.institution}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          institution: e.target.value,
+                          institution_other:
+                            e.target.value === INSTITUTION_OTHER
+                              ? form.institution_other
+                              : "",
+                        })
+                      }
+                      className="w-full p-3 border border-gray-300 rounded-xl bg-white text-sm outline-none focus:border-orange-700 focus:ring-2 focus:ring-orange-700/10"
+                    >
+                      <option value="">
+                        Sélectionnez votre établissement...
+                      </option>
+                      {UNIVERSITES.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.name}
+                        </option>
+                      ))}
+                      <option value={INSTITUTION_OTHER}>
+                        {INSTITUTION_OTHER_LABEL}
+                      </option>
+                    </select>
+
+                    {form.institution === INSTITUTION_OTHER && (
+                      <input
+                        type="text"
+                        maxLength={150}
+                        placeholder="Nom de votre établissement"
+                        value={form.institution_other}
+                        onChange={(e) =>
+                          handleChange("institution_other", e.target.value)
+                        }
+                        className="mt-2 w-full p-3 border border-gray-300 rounded-xl text-sm outline-none focus:border-orange-700"
+                      />
+                    )}
+                    {errors.institution_other && (
+                      <span className="text-red-500 text-xs mt-1 block">
+                        {errors.institution_other}
+                      </span>
+                    )}
+                  </div>
+
                   {/* Buttons */}
                   <div className="mt-6 flex justify-between">
                     <button
@@ -630,7 +769,7 @@ export default function Register() {
           <p className="text-center text-sm text-gray-600 mt-6">
             Vous avez déjà un compte ?{" "}
             <a
-              href="/auth/login"
+              href={"/auth/login" + authQuery(authCtx)}
               className="text-orange-700 font-medium hover:underline"
             >
               Se connecter

@@ -16,6 +16,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   CheckCircle2,
   Clock,
+  GraduationCap,
   Info,
   MapPin,
   MessageSquare,
@@ -25,6 +26,7 @@ import {
 import apifile from "@/app/lib/apifile";
 import domaines from "@/domaines.json";
 import CollaborationRequestModal from "./CollaborationRequestModal";
+import { CommonChallengesRow, CommonCollabRow } from "./CommonRows";
 
 // Limite de caractères de la bio affichée SUR LA CARTE (hauteur identique pour tous).
 // La bio complète reste lisible dans la fenêtre « Bio » (clic sur la bio).
@@ -116,7 +118,10 @@ export function TalentPropositionCard({
   const fullName =
     `${talent.talent?.nom ?? ""} ${talent.talent?.prenom ?? ""}`.trim() ||
     "Talent";
-  const profession = talent.talent?.profession?.trim() || "Innovateur";
+  const profession =
+    talent.talent?.profession?.trim() ||
+    domaineNom(talent.domaine_id) ||
+    "Innovateur";
   const location = [talent.talent?.ville, talent.talent?.region]
     .filter(Boolean)
     .join(", ");
@@ -234,17 +239,35 @@ export function TalentPropositionCard({
           <p className="mt-0.5 text-[11px] md:text-xs text-slate-600 leading-snug line-clamp-2 h-[1.9rem] md:h-[2.1rem]">
             {profession}
           </p>
+
+          {/* Emplacement toujours réservé, même sans lieu renseigné */}
+          <p className="mt-1.5 flex h-4 md:h-[1.125rem] items-center justify-center gap-1 text-[10.5px] md:text-xs text-slate-500">
+            {location && (
+              <>
+                <MapPin size={11} className="shrink-0" />
+                <span className="truncate">{location}</span>
+              </>
+            )}
+          </p>
         </Link>
 
-        {/* Emplacement toujours réservé, même sans lieu renseigné */}
-        <p className="mt-1.5 flex h-4 md:h-[1.125rem] items-center justify-center gap-1 text-[10.5px] md:text-xs text-slate-500">
-          {location && (
-            <>
-              <MapPin size={11} className="shrink-0" />
-              <span className="truncate">{location}</span>
-            </>
-          )}
-        </p>
+        {(talent.collab_communs?.count > 0 ||
+          talent.challenges_communs?.count > 0 ||
+          talent.meme_etablissement) && (
+          <div className="mt-2 space-y-1">
+            <CommonCollabRow userId={talent.id} data={talent.collab_communs} />
+            <CommonChallengesRow
+              userId={talent.id}
+              data={talent.challenges_communs}
+            />
+            {talent.meme_etablissement && (
+              <p className="flex items-center justify-center gap-1 text-[10px] md:text-[11px] leading-tight text-slate-500">
+                <GraduationCap size={12} className="shrink-0 text-orange-700" />
+                Vous avez fréquenté le même établissement
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Infos clés : compétences > domaines > bio > message par défaut.
             Hauteur FIXE ; pleine largeur de la carte (les marges négatives annulent le padding,
@@ -279,9 +302,7 @@ export function TalentPropositionCard({
 
           {!hasChips && !bio && (
             <p className="mx-3 md:mx-4 text-[11px] md:text-xs text-slate-400">
-              {talent.disponible
-                ? "Ouvert aux collaborations"
-                : "Profil en cours de complétion"}
+              Découvrez son profil et échangez autour de vos projets.
             </p>
           )}
         </div>

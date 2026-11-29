@@ -12,8 +12,9 @@ import CommentComposer, { type ComposerPayload } from "./CommentComposer";
 import { CommentSkeleton } from "../common/Skeletons";
 import type { Commentaire } from "../../lib/Types";
 import Link from "next/link";
-import { apiErrorMessage, LOGIN_PATH } from "../../lib/notify";
+import { apiErrorMessage } from "../../lib/notify";
 import { useRequireAuth } from "../../lib/useRequireAuth";
+import { loginHref } from "@/app/lib/authRedirect";
 
 export default function CommentsPanel({
   postId,
@@ -175,7 +176,7 @@ export default function CommentsPanel({
         {ready && !isAuth ? (
           <p className="text-center text-sm text-slate-600">
             <Link
-              href={LOGIN_PATH}
+              href={loginHref()}
               className="font-semibold text-orange-700 hover:underline"
             >
               Connectez-vous
