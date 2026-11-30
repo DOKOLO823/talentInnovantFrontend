@@ -94,10 +94,12 @@ export function TalentPropositionCard({
   talent,
   relations,
   onSuccess,
+  hideAction = false,
 }: {
   talent: any;
   relations: any;
   onSuccess?: (talentId: number) => void;
+  hideAction?: boolean;
 }) {
   const [showBioModal, setShowBioModal] = useState(false);
   const [showRequestModal, setShowRequestModal] = useState(false);
@@ -309,7 +311,9 @@ export function TalentPropositionCard({
             )}
         </div>
 
-        <div className="mt-auto pt-4">{renderActionButton()}</div>
+        <div className="mt-auto pt-4">
+          {hideAction ? null : renderActionButton()}
+        </div>
       </div>
 
       {/* Demande de collaboration (fenêtre partagée avec le profil) */}

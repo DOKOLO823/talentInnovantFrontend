@@ -568,7 +568,7 @@ function ReceivedRequestCard({
         <p
           className={`text-slate-600 italic text-sm leading-relaxed ${!isExpanded ? "line-clamp-4" : ""}`}
         >
-          "{request.message || "Bonjour, j'aimerais collaborer avec vous."}"
+          "{request.message || "Salut, j'aimerais collaborer avec vous."}"
         </p>
         {request.message && request.message.length > 80 && (
           <button
@@ -650,21 +650,23 @@ function SentRequestCard({ request }: { request: any }) {
       </div>
 
       <div className="flex-1">
-        <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 mb-3">
-          <p
-            className={`text-slate-600 text-sm italic leading-relaxed ${!isExpanded ? "line-clamp-4" : ""}`}
-          >
-            "{request.message}"
-          </p>
-          {request.message && request.message.length > 60 && (
-            <button
-              onClick={() => setIsExpanded(!isExpanded)}
-              className="text-orange-700 text-[11px] font-bold mt-1 underline"
+        {request.message?.trim() && (
+          <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 mb-3">
+            <p
+              className={`text-slate-600 text-sm italic leading-relaxed ${!isExpanded ? "line-clamp-4" : ""}`}
             >
-              {isExpanded ? "Voir moins" : "Voir plus"}
-            </button>
-          )}
-        </div>
+              "{request.message}"
+            </p>
+            {request.message && request.message.length > 60 && (
+              <button
+                onClick={() => setIsExpanded(!isExpanded)}
+                className="text-orange-700 text-[11px] font-bold mt-1 underline"
+              >
+                {isExpanded ? "Voir moins" : "Voir plus"}
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {request.est_accepte ? (

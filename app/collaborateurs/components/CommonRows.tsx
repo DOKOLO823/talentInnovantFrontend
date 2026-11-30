@@ -100,10 +100,12 @@ export function ListModal({
   title,
   onClose,
   children,
+  wide = false,
 }: {
   title: string;
   onClose: () => void;
   children: React.ReactNode;
+  wide?: boolean;
 }) {
   return (
     <AnimatePresence>
@@ -119,7 +121,7 @@ export function ListModal({
           initial={{ scale: 0.95, y: 16 }}
           animate={{ scale: 1, y: 0 }}
           exit={{ scale: 0.95, y: 16 }}
-          className="relative flex max-h-[80vh] w-full max-w-sm flex-col rounded-2xl bg-white p-5 shadow-2xl text-left"
+          className={`relative flex max-h-[80vh] w-full ${wide ? "max-w-3xl" : "max-w-sm"} flex-col rounded-2xl bg-white p-5 shadow-2xl text-left`}
         >
           <button
             onClick={onClose}

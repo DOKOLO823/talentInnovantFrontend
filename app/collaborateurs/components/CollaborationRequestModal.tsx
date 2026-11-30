@@ -33,12 +33,14 @@ export default function CollaborationRequestModal({
   useEffect(() => setMounted(true), []);
 
   const handleSendRequest = async () => {
-    if (!message.trim()) return toast.error("Le message est vide.");
     setSending(true);
     try {
       const res = await apiFetch("/reseau/collaborations/envoyer", {
         method: "POST",
-        body: JSON.stringify({ recepteur_id: recipientId, message }),
+        body: JSON.stringify({
+          recepteur_id: recipientId,
+          message: message.trim(),
+        }),
       });
       if (res.statut === 200) {
         toast.success("Demande envoyée !");
@@ -95,19 +97,26 @@ export default function CollaborationRequestModal({
                   Nouvelle Collaboration
                 </h2>
                 <p className="text-slate-500 text-sm mt-1 line-clamp-2">
-                  Envoyez un message à{" "}
+                  Envoyez une demande de collaboration à{" "}
                   <span className="text-orange-700">{name}</span>
                 </p>
               </div>
+              <label className="mb-2 block text-sm font-semibold text-slate-700">
+                Message{" "}
+                <span className="font-normal text-slate-400">(facultatif)</span>
+              </label>
               <textarea
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="Décrivez votre projet et ce que vous attendez de cette collaboration..."
+                placeholder="Présentez-vous ou décrivez votre projet (facultatif)..."
                 className="w-full h-40 p-4 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-orange-500 outline-none text-sm resize-none"
               />
+              <p className="mt-2 text-xs text-slate-400">
+                Vous pouvez envoyer votre demande sans message.
+              </p>
               <button
                 onClick={handleSendRequest}
-                disabled={sending || !message.trim()}
+                disabled={sending}
                 className="w-full mt-5 py-3.5 bg-orange-700 hover:bg-orange-800 text-white rounded-2xl font-bold flex items-center justify-center gap-3 disabled:opacity-50 transition"
               >
                 {sending ? (

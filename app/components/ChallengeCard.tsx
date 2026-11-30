@@ -21,6 +21,9 @@ import {
 } from "lucide-react";
 import ProjectSubmissionModal from "./modals/ProjectSubmissionModal";
 import ChallengeCollabRows from "./ChallengeCollabRows";
+import ExternalRedirectModal, {
+  useExternalRedirect,
+} from "./modals/ExternalRedirectModal";
 
 interface Challenge {
   id: number;
@@ -51,46 +54,6 @@ interface Challenge {
     apercu: { id: number; pp?: string | null }[];
   } | null;
 }
-
-// 1. Modal Interstitielle (Redirection Externe)
-const ExternalRedirectModal = ({ isOpen, onClose, onConfirm, url }: any) => {
-  if (!isOpen) return null;
-  return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-3 bg-black/70 backdrop-blur-md">
-      <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in duration-300">
-        <div className="p-4 text-center">
-          <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6">
-            <ExternalLink className="w-10 h-10 text-orange-700" />
-          </div>
-          <h3 className="text-2xl font-black text-gray-900 mb-3">
-            Challenge Externe
-          </h3>
-          <p className="text-gray-600 text-sm leading-relaxed mb-8">
-            Ce challenge se déroule en dehors de{" "}
-            <strong>TALENT INNOVANT</strong>. Vous allez être redirigé vers la
-            plateforme du challenge pour soumettre votre candidature.
-          </p>
-
-          <div className="flex flex-col gap-3">
-            <button
-              onClick={onConfirm}
-              className="flex items-center justify-center gap-2 w-full py-4 bg-orange-700 hover:bg-orange-600 text-white font-bold rounded-2xl transition-all shadow-lg shadow-blue-200"
-            >
-              Continuer vers le challenge
-              <ArrowRight className="w-5 h-5" />
-            </button>
-            <button
-              onClick={onClose}
-              className="py-3 text-gray-600 font-bold hover:text-gray-600 transition"
-            >
-              Rester ici
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 const LoginRequiredModal = ({
   isOpen,
@@ -238,14 +201,12 @@ export default function ChallengeCard({ challenge }: { challenge: Challenge }) {
     }
   };
 
-  const confirmExternalRedirect = () => {
-    let url = challenge.site;
-    if (url && !url.startsWith("http://") && !url.startsWith("https://")) {
-      url = "https://" + url;
-    }
-    window.open(url, "_blank", "noopener,noreferrer");
-    setShowExternalModal(false);
-  };
+  const { isRedirecting, confirm } = useExternalRedirect(
+    challenge.id,
+    challenge.site,
+  );
+  const confirmExternalRedirect = () =>
+    confirm(() => setShowExternalModal(false));
 
   const formatDate = (dateString: string) => {
     if (!dateString) return "Non défini";
@@ -501,9 +462,11 @@ export default function ChallengeCard({ challenge }: { challenge: Challenge }) {
       />
       <ExternalRedirectModal
         isOpen={showExternalModal}
-        onClose={() => setShowExternalModal(false)}
+        onClose={() => {
+          if (!isRedirecting) setShowExternalModal(false);
+        }}
         onConfirm={confirmExternalRedirect}
-        url={challenge.site}
+        isLoading={isRedirecting}
       />
       <ProjectSubmissionModal
         isOpen={showSubmissionModal}

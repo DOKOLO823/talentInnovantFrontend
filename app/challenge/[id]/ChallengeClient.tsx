@@ -63,8 +63,10 @@ import ScoreDetailModal from "@/app/components/modals/ScoreDetailModal";
 import CorbeilleProjetsModal from "@/app/components/modals/CorbeilleProjetsModal";
 import { useChallengeView } from "@/app/hooks/useChallengeView";
 import DiscoverChallenges from "@/app/components/DiscoverChallenges";
-// provenance du user
-import { getProvenanceParam } from "@/lib/provenance";
+import ExternalRedirectModal, {
+  useExternalRedirect,
+} from "@/app/components/modals/ExternalRedirectModal";
+import ChallengeTalentsIndicators from "@/app/components/ChallengeTalentsIndicators";
 import { useAuthHrefs } from "@/app/lib/authRedirect";
 import ProvenanceBadge from "@/app/components/ProvenanceBadge";
 
@@ -178,70 +180,6 @@ function ModalBase({ children, title, onClose }: any) {
     </div>
   );
 }
-
-// modal redirection lien externe
-// 1. Modal Interstitielle (Redirection Externe)
-const ExternalRedirectModal = ({
-  isOpen,
-  onClose,
-  onConfirm,
-  isLoading,
-  url,
-}: any) => {
-  if (!isOpen) return null;
-  return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-3 bg-black/70 backdrop-blur-md">
-      <div className="relative bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in duration-300">
-        <button
-          onClick={onClose}
-          disabled={isLoading}
-          aria-label="Fermer"
-          className="absolute top-3 right-3 p-2 rounded-full text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition disabled:opacity-40"
-        >
-          <X size={22} />
-        </button>
-        <div className="p-4 pt-8 text-center">
-          <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6">
-            <ExternalLink className="w-10 h-10 text-orange-700" />
-          </div>
-          <h3 className="text-2xl font-black text-gray-900 mb-3">
-            Challenge Externe
-          </h3>
-          <p className="text-gray-600 text-sm leading-relaxed mb-8">
-            Ce challenge se déroule en dehors de{" "}
-            <strong>TALENT INNOVANT</strong>. Vous allez être redirigé vers la
-            plateforme du challenge pour soumettre votre candidature.
-          </p>
-          <div className="flex flex-col gap-3">
-            <button
-              onClick={onConfirm}
-              disabled={isLoading}
-              className="flex items-center justify-center gap-2 w-full py-4 bg-orange-700 hover:bg-orange-600 text-white font-bold rounded-2xl transition-all shadow-lg shadow-blue-200 disabled:opacity-70 disabled:cursor-not-allowed"
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="w-5 h-5 animate-spin" /> Redirection...
-                </>
-              ) : (
-                <>
-                  Continuer vers le challenge
-                  <ArrowRight className="w-5 h-5" />
-                </>
-              )}
-            </button>
-            <button
-              onClick={onClose}
-              disabled={isLoading}
-              className="py-3 text-gray-600 font-bold hover:text-gray-600 transition disabled:opacity-40"
-            >
-              Rester ici
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 // --- COMPOSANT CARD PRIVÉE (POUR RÉSULTATS CACHÉS) ---
 function PrivateResultCard({ project, rank, challenge }: any) {
@@ -558,49 +496,12 @@ export default function ChallengeClient() {
     }, 100);
   };
 
-  // modal external link handle function
-  const [isRedirecting, setIsRedirecting] = useState(false);
-  const redirectingRef = useRef(false); // verrou anti-double clic
-
-  // Exécuté UNIQUEMENT par le 2e bouton « Continuer vers le challenge »
-  const confirmExternalRedirect = async () => {
-    if (redirectingRef.current) return;
-    redirectingRef.current = true;
-    setIsRedirecting(true);
-
-    let url = challenge.site;
-    if (url && !url.startsWith("http://") && !url.startsWith("https://")) {
-      url = "https://" + url;
-    }
-
-    // Onglet ouvert tout de suite (geste utilisateur) pour ne pas être bloqué par le navigateur
-    const win = window.open("", "_blank");
-    if (win) {
-      try {
-        win.opener = null;
-      } catch {}
-    }
-
-    try {
-      // Enregistrement AVANT la redirection ; on n'attend jamais plus de 4 s
-      await Promise.race([
-        apiFetch(`/challenge/clic-externe/${challengeId}`, {
-          method: "POST",
-          body: JSON.stringify({ p: getProvenanceParam(challengeId) }),
-        }),
-        new Promise((resolve) => setTimeout(resolve, 4000)),
-      ]);
-    } catch (e) {
-      console.error("Enregistrement du clic impossible", e);
-    }
-
-    if (win) win.location.href = url;
-    else window.open(url, "_blank", "noopener,noreferrer");
-
-    setShowExternalModal(false);
-    setIsRedirecting(false);
-    redirectingRef.current = false;
-  };
+  const { isRedirecting, confirm: confirmRedirect } = useExternalRedirect(
+    challengeId,
+    challenge?.site,
+  );
+  const confirmExternalRedirect = () =>
+    confirmRedirect(() => setShowExternalModal(false));
 
   useEffect(() => {
     const storedAuth = localStorage.getItem("auth");
@@ -952,6 +853,12 @@ export default function ChallengeClient() {
         </div>
       </div>
 
+      <ChallengeTalentsIndicators
+        challengeId={challengeId}
+        currentUser={currentUser}
+        refreshKey={likeursIds.join(",")}
+      />
+
       <div className="sticky top-0 bg-white z-[40] mt-10 border-b">
         <div className="flex overflow-x-auto no-scrollbar scrollbar-hide scroll-smooth">
           {tabs?.map((t) => (
@@ -1128,7 +1035,6 @@ export default function ChallengeClient() {
         }}
         onConfirm={confirmExternalRedirect}
         isLoading={isRedirecting}
-        url={challenge?.site}
       />
     </div>
   );
