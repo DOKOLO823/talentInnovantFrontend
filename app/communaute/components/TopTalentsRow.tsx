@@ -14,7 +14,6 @@ import {
   Rocket,
   Star,
   Trophy,
-  User,
   UserCheck,
   Users,
 } from "lucide-react";
@@ -24,6 +23,24 @@ import Avatar from "./common/Avatar";
 import ExpandableText from "./common/ExpandableText";
 import ModalShell from "./common/ModalShell";
 import { CardRowSkeleton } from "./common/Skeletons";
+
+import apifile from "@/app/lib/apifile";
+import CollabAction, {
+  type CollabEtat,
+} from "@/app/collaborateurs/components/CollabAction";
+
+type Etats = {
+  actives: number[];
+  envoyees: number[];
+  recues: number[];
+  indispos: number[];
+};
+const EMPTY_ETATS: Etats = {
+  actives: [],
+  envoyees: [],
+  recues: [],
+  indispos: [],
+};
 
 const CRITERES = [
   { icon: Trophy, text: "Participer aux challenges d'innovation" },
@@ -47,13 +64,46 @@ export default function TopTalentsRow() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
 
+  const canCollab = user?.statut === "talent"; // les entreprises ne collaborent pas : aucune action
+  const [etats, setEtats] = useState<Etats | null>(null);
+
+  const loadEtats = async (list: any[]) => {
+    const ids = list.map((t) => t.user_id).filter(Boolean);
+    if (!canCollab || ids.length === 0) return;
+    setEtats(null);
+    try {
+      const res = await apiFetch(
+        `/reseau/collaborations/etats?ids=${ids.join(",")}`,
+        { method: "GET" },
+      );
+      setEtats(res?.statut === 200 ? res.data : EMPTY_ETATS);
+    } catch {
+      setEtats(EMPTY_ETATS); // le serveur contrôle de toute façon l'envoi d'une demande
+    }
+  };
+
+  const etatOf = (id: number): CollabEtat =>
+    id === user?.id
+      ? "self"
+      : etats?.actives.includes(id)
+        ? "active"
+        : etats?.recues.includes(id)
+          ? "received"
+          : etats?.envoyees.includes(id)
+            ? "sent"
+            : "none";
+
   const load = async () => {
     setLoading(true);
     setError(false);
     try {
       const res = await apiFetch("/communaute/top-talents", { method: "GET" });
       if (res?.statut === 200) setTalents(res.data || []);
-      else setError(true);
+
+      if (res?.statut === 200) {
+        setTalents(res.data || []);
+        loadEtats(res.data || []); // en parallèle : la liste s'affiche sans attendre
+      } else setError(true);
     } catch {
       setError(true);
     } finally {
@@ -123,7 +173,7 @@ export default function TopTalentsRow() {
             </p>
           ) : (
             talents && (
-              <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 scrollbar-hide">
+              <div className="-mx-4 flex gap-3 overflow-x-auto px-4 scrollbar-hide">
                 {talents.map((t, i) => {
                   const Icon =
                     i === 0 ? Crown : i === 1 ? Medal : i === 2 ? Star : null;
@@ -188,12 +238,33 @@ export default function TopTalentsRow() {
                         </span>
                       </div>
 
-                      <Link
-                        href={`/profil-talent/${t.user_id}`}
-                        className="mt-3 flex items-center justify-center gap-1.5 rounded-xl border border-orange-700 py-1.5 text-xs font-semibold text-orange-700 transition hover:bg-orange-700 hover:text-white"
-                      >
-                        <User className="h-3.5 w-3.5" /> Voir le profil
-                      </Link>
+                      {canCollab && (
+                        <div className="mt-3">
+                          {etats ? (
+                            <CollabAction
+                              compact
+                              userId={t.user_id}
+                              name={t.nom}
+                              avatarUrl={
+                                t.user?.pp
+                                  ? `${apifile}/${t.user.pp}`
+                                  : "/assets/images/pp2.png"
+                              }
+                              disponible={!etats.indispos.includes(t.user_id)}
+                              etat={etatOf(t.user_id)}
+                              onSent={(id) =>
+                                setEtats((p) =>
+                                  p
+                                    ? { ...p, envoyees: [...p.envoyees, id] }
+                                    : p,
+                                )
+                              }
+                            />
+                          ) : (
+                            <div className="h-8 animate-pulse rounded-xl bg-slate-100" />
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })}

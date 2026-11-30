@@ -15,7 +15,10 @@ import {
 } from "@/app/collaborateurs/components/CommonRows";
 
 type Kind = "interesses" | "likeurs";
-type Preview = { count: number; apercu: { id: number; pp?: string | null }[] };
+type Preview = {
+  count: number;
+  apercu: { id: number | null; pp?: string | null }[];
+};
 type Etat = "active" | "sent" | "received" | "none" | "self";
 type Etats = Record<number, Etat>;
 
@@ -220,10 +223,12 @@ export default function ChallengeTalentsIndicators({
   challengeId,
   currentUser,
   refreshKey,
+  onLoginRequired,
 }: {
   challengeId: number | string;
   currentUser: any;
-  refreshKey?: string; // change quand l'utilisateur aime / retire son like
+  refreshKey?: string;
+  onLoginRequired?: (kind: Kind) => void;
 }) {
   const [summary, setSummary] = useState<{
     interesses: Preview;
@@ -237,7 +242,7 @@ export default function ChallengeTalentsIndicators({
   const canCollab = currentUser?.statut === "talent";
 
   useEffect(() => {
-    if (!userId || !challengeId) {
+    if (!challengeId) {
       setLoading(false);
       return;
     }
@@ -288,8 +293,6 @@ export default function ChallengeTalentsIndicators({
     };
   }, [etats]);
 
-  if (!currentUser) return null;
-
   if (loading && !summary) {
     return (
       <div className="mt-4 space-y-2 px-4 md:px-6">
@@ -303,20 +306,19 @@ export default function ChallengeTalentsIndicators({
   const l = summary?.likeurs;
   if (!((i?.count ?? 0) > 0) && !((l?.count ?? 0) > 0)) return null; // ligne absente si 0
 
+  // Connecté : modal des talents. Visiteur : modal de connexion / inscription existant.
+  const choose = (k: Kind) => (currentUser ? setOpen(k) : onLoginRequired?.(k));
+
   return (
     <div className="mt-4 flex flex-col items-start gap-1.5 px-4 md:px-6">
       {i && i.count > 0 && (
-        <Line
-          data={i}
-          kind="interesses"
-          onClick={() => setOpen("interesses")}
-        />
+        <Line data={i} kind="interesses" onClick={() => choose("interesses")} />
       )}
       {l && l.count > 0 && (
-        <Line data={l} kind="likeurs" onClick={() => setOpen("likeurs")} />
+        <Line data={l} kind="likeurs" onClick={() => choose("likeurs")} />
       )}
 
-      {open && (
+      {open && currentUser && (
         <TalentsModal
           challengeId={challengeId}
           kind={open}

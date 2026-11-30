@@ -296,9 +296,11 @@ function PrivateResultCard({ project, rank, challenge }: any) {
 const LoginRequiredModal = ({
   isOpen,
   onClose,
+  message,
 }: {
   isOpen: boolean;
   onClose: () => void;
+  message?: string;
 }) => {
   const { login, register } = useAuthHrefs();
   if (!isOpen) return null;
@@ -313,8 +315,8 @@ const LoginRequiredModal = ({
             Connexion requise
           </h3>
           <p className="text-gray-600 text-sm mb-6">
-            Vous devez être connecté pour participer à ce challenge et soumettre
-            votre projet.
+            {message ??
+              "Vous devez être connecté pour participer à ce challenge et soumettre votre projet."}
           </p>
           <div className="space-y-3">
             <a
@@ -462,6 +464,9 @@ export default function ChallengeClient() {
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   // corbeille
   const [isTogglingCorbeille, setIsTogglingCorbeille] = useState(false);
+
+  // raison d'afficher le modal guest
+  const [loginReason, setLoginReason] = useState<string | undefined>();
 
   const tabsContainerRef = useRef<HTMLDivElement>(null);
   const contentAnchorRef = useRef<HTMLDivElement>(null);
@@ -857,6 +862,14 @@ export default function ChallengeClient() {
         challengeId={challengeId}
         currentUser={currentUser}
         refreshKey={likeursIds.join(",")}
+        onLoginRequired={(kind) => {
+          setLoginReason(
+            kind === "interesses"
+              ? "Connectez-vous ou créez gratuitement un compte pour découvrir les talents qui s'intéressent à ce challenge."
+              : "Connectez-vous ou créez gratuitement un compte pour découvrir les talents qui aiment ce challenge.",
+          );
+          setShowLoginModal(true);
+        }}
       />
 
       <div className="sticky top-0 bg-white z-[40] mt-10 border-b">
@@ -1007,7 +1020,11 @@ export default function ChallengeClient() {
 
       <LoginRequiredModal
         isOpen={showLoginModal}
-        onClose={() => setShowLoginModal(false)}
+        message={loginReason}
+        onClose={() => {
+          setShowLoginModal(false);
+          setLoginReason(undefined);
+        }}
       />
 
       {challenge && (

@@ -76,6 +76,7 @@ export default function TopChallengesList({
                 ? `${apifile}/${c.user.pp}`
                 : "/assets/images/innov.jpg",
               entrepriseId: c.user?.id || 1,
+              delai: c.delai ?? null, // durées Carbon calculées par le serveur (même logique que l'accueil)
             };
           });
           setChallenges(mappedData);

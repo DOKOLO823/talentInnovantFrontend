@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import apifile from "@/app/lib/apifile";
 import domaines from "@/domaines.json";
-import CollaborationRequestModal from "./CollaborationRequestModal";
+import CollabAction, { type CollabEtat } from "./CollabAction";
 import { CommonChallengesRow, CommonCollabRow } from "./CommonRows";
 
 // Limite de caractères de la bio affichée SUR LA CARTE (hauteur identique pour tous).
@@ -102,8 +102,7 @@ export function TalentPropositionCard({
   hideAction?: boolean;
 }) {
   const [showBioModal, setShowBioModal] = useState(false);
-  const [showRequestModal, setShowRequestModal] = useState(false);
-  const [isRequestSent, setIsRequestSent] = useState(false);
+
   const [coverOk, setCoverOk] = useState(true);
 
   // La page /collaborateurs et l'accueil n'utilisent pas les mêmes noms de clés
@@ -113,9 +112,13 @@ export function TalentPropositionCard({
   const actives =
     relations?.actives ?? relations?.ids_collaborations_actives ?? [];
 
-  const isEnAttente = envoyees.includes(talent.id);
-  const isRecu = recues.includes(talent.id);
-  const isActif = actives.includes(talent.id);
+  const etat: CollabEtat = actives.includes(talent.id)
+    ? "active"
+    : envoyees.includes(talent.id)
+      ? "sent"
+      : recues.includes(talent.id)
+        ? "received"
+        : "none";
 
   const fullName =
     `${talent.talent?.nom ?? ""} ${talent.talent?.prenom ?? ""}`.trim() ||
@@ -150,57 +153,6 @@ export function TalentPropositionCard({
   // : ([...secondaires, principal].filter(Boolean) as string[]);
 
   const hasChips = chips.length > 0;
-
-  const renderActionButton = () => {
-    const base =
-      "w-full py-2 md:py-2.5 text-xs md:text-sm rounded-xl font-semibold flex items-center justify-center gap-1.5 transition";
-
-    if (isActif)
-      return (
-        <div
-          className={`${base} bg-green-50 text-green-700 border border-green-100`}
-        >
-          <CheckCircle2 size={14} /> Collaborateur
-        </div>
-      );
-    if (isEnAttente || isRequestSent)
-      return (
-        <div
-          className={`${base} bg-orange-50 text-orange-700 border border-orange-100`}
-        >
-          <Clock size={14} /> En attente
-        </div>
-      );
-    if (isRecu)
-      return (
-        <Link
-          href="/reseau"
-          className={`${base} bg-blue-50 text-blue-700 border border-blue-100 hover:bg-blue-100`}
-        >
-          <MessageSquare size={14} /> Voir la demande
-        </Link>
-      );
-
-    return (
-      <button
-        disabled={!talent.disponible}
-        onClick={() => setShowRequestModal(true)}
-        className={`${base} ${
-          talent.disponible
-            ? "bg-orange-700 text-white hover:bg-orange-800 active:scale-[0.98]"
-            : "bg-slate-100 text-slate-400 cursor-not-allowed"
-        }`}
-      >
-        {talent.disponible ? (
-          <>
-            <UserPlus size={14} /> Collaborer
-          </>
-        ) : (
-          "Indisponible"
-        )}
-      </button>
-    );
-  };
 
   return (
     <div className="bg-white border border-slate-200 hover:border-orange-200 hover:shadow-md transition rounded-2xl flex flex-col h-full min-w-0">
@@ -312,22 +264,18 @@ export function TalentPropositionCard({
         </div>
 
         <div className="mt-auto pt-4">
-          {hideAction ? null : renderActionButton()}
+          {hideAction ? null : (
+            <CollabAction
+              userId={talent.id}
+              name={talent.talent?.nom}
+              avatarUrl={avatar}
+              disponible={!!talent.disponible}
+              etat={etat}
+              onSent={(id) => onSuccess?.(id)}
+            />
+          )}
         </div>
       </div>
-
-      {/* Demande de collaboration (fenêtre partagée avec le profil) */}
-      <CollaborationRequestModal
-        open={showRequestModal}
-        onClose={() => setShowRequestModal(false)}
-        recipientId={talent.id}
-        name={talent.talent?.nom}
-        avatarUrl={avatar}
-        onSent={() => {
-          setIsRequestSent(true);
-          onSuccess?.(talent.id);
-        }}
-      />
 
       <AnimatePresence>
         {showBioModal && (

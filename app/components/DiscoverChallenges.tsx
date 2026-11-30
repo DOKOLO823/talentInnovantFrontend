@@ -44,6 +44,7 @@ const mapChallenge = (c: any) => ({
     ? `${apifile}/${c.user.pp}`
     : "../assets/images/ppe.png",
   entrepriseId: c.user_id,
+  delai: c.delai ?? null,
 });
 
 // Squelette : même silhouette qu'une carte + balayage lumineux ("vent") décalé
