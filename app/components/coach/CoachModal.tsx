@@ -28,6 +28,7 @@ import remarkGfm from "remark-gfm";
 import { Toaster } from "react-hot-toast";
 import toast from "react-hot-toast";
 import { useCoach } from "./hooks/useCoach";
+import { useAuthHrefs } from "@/app/lib/authRedirect";
 
 export interface PredefinedCard {
   id: string;
@@ -68,6 +69,7 @@ function LoginRequiredModal({
   isOpen: boolean;
   onClose: () => void;
 }) {
+  const { login, register } = useAuthHrefs();
   if (!isOpen) return null;
   return (
     <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
@@ -94,13 +96,13 @@ function LoginRequiredModal({
         </p>
         <div className="space-y-3">
           <a
-            href="/auth/login"
+            href={login}
             className="flex items-center justify-center gap-2 w-full py-3 bg-orange-700 hover:bg-orange-800 text-white font-bold rounded-xl transition-all"
           >
             <LogIn size={16} /> Se connecter
           </a>
           <a
-            href="/auth/register-talent"
+            href={register}
             className="flex items-center justify-center gap-2 w-full py-3 bg-white border-2 border-gray-100 hover:border-orange-200 text-gray-700 font-bold rounded-xl transition-all"
           >
             <UserPlus size={16} /> S'inscrire gratuitement

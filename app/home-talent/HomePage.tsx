@@ -31,6 +31,12 @@ const TABS = [
   "Challenges terminés",
 ] as const;
 
+// salutation
+const GREETINGS = ["Hello", "Salut", "Bonjour", "Coucou", "Hey", "Bienvenue"];
+const randomGreeting = () =>
+  GREETINGS[Math.floor(Math.random() * GREETINGS.length)];
+type Tri = "pourvous" | "recents" | "populaires";
+
 const TAB_API: Record<string, { url: string; key: string }> = {
   "Challenges en cours": {
     url: "/challenges/en-cours",
@@ -71,7 +77,7 @@ const listKey = (tab: string, tri: string) => `${tab}|${tri}`;
 
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<string>("Challenges en cours");
-  const [tri, setTri] = useState<"recents" | "populaires">("recents");
+  const [tri, setTri] = useState<Tri>("pourvous");
   const [lists, setLists] = useState<Record<string, ListState>>({});
   const [counts, setCounts] = useState<{
     enCours: number;
@@ -82,6 +88,12 @@ export default function HomePage() {
   const [showNavbar, setShowNavbar] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
   const [showBackToTop, setShowBackToTop] = useState(false);
+
+  // Choisi après le montage : évite l'écart serveur/navigateur (hydratation)
+  const [greeting, setGreeting] = useState("Hello");
+  useEffect(() => {
+    setGreeting(randomGreeting());
+  }, []);
 
   // --- LOGIQUE MESSAGES ANIMÉS ---
   const welcomeMessages = [
@@ -327,7 +339,7 @@ export default function HomePage() {
             className="text-center mb-8 min-h-[100px] flex flex-col items-center"
           >
             <h1 className="text-xl md:text-3xl font-bold text-gray-900 tracking-tight flex items-center justify-center md:justify-start gap-2">
-              Hello{" "}
+              {greeting}{" "}
               <span className="text-orange-700 capitalize line-clamp-1">
                 {userName}
               </span>{" "}
@@ -418,9 +430,10 @@ export default function HomePage() {
         <select
           id="tri-challenges"
           value={tri}
-          onChange={(e) => setTri(e.target.value as "recents" | "populaires")}
+          onChange={(e) => setTri(e.target.value as Tri)}
           className="px-3 py-2 rounded-xl border border-gray-300 text-sm bg-white font-medium text-gray-800 focus:ring-2 focus:ring-orange-500 focus:outline-none"
         >
+          <option value="pourvous">Pour vous</option>
           <option value="recents">Les plus récents</option>
           <option value="populaires">Les plus populaires</option>
         </select>

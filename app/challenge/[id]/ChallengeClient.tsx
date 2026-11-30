@@ -81,6 +81,17 @@ const calendarDays = (from: Date, to: Date) => {
 
 // --- Statut du challenge calculé à partir de ses dates ---
 const getChallengeStatus = (c: any) => {
+  // Texte calculé par le serveur avec Carbon (même formulation que les cartes)
+  if (c?.delai?.detail) {
+    const style =
+      c.delai.etat === "avenir"
+        ? { dot: "bg-blue-500", text: "text-blue-700" }
+        : c.delai.etat === "termine"
+          ? { dot: "bg-red-400", text: "text-red-600" }
+          : { dot: "bg-green-500", text: "text-green-700" };
+    return { label: c.delai.detail, ...style };
+  }
+
   if (!c?.datelancement || !c?.datefin) return null;
 
   const HOUR = 60 * 60 * 1000;

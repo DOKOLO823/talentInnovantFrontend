@@ -9,7 +9,7 @@ import { Loader2, X } from "lucide-react";
 import { apiFetch } from "@/app/lib/api";
 import apifile from "@/app/lib/apifile";
 
-const PP = "/assets/images/pp2.png";
+export const PP = "/assets/images/pp2.png";
 const CH = "/assets/images/innov.jpg";
 
 type Communs = {
@@ -43,10 +43,16 @@ export function fetchCommuns(userId: number): Promise<Communs | null> {
   return p;
 }
 
-const ppUrl = (pp?: string | null) => (pp ? `${apifile}/${pp}` : PP);
+export const ppUrl = (pp?: string | null) => (pp ? `${apifile}/${pp}` : PP);
 const chUrl = (ph?: string | null) => (ph ? `${apifile}/${ph}` : CH);
 
-function Stack({ srcs, fallback }: { srcs: string[]; fallback: string }) {
+export function Stack({
+  srcs,
+  fallback,
+}: {
+  srcs: string[];
+  fallback: string;
+}) {
   return (
     <span className="flex shrink-0 -space-x-2">
       {srcs.map((s, i) => (
@@ -90,7 +96,7 @@ function Row({
   );
 }
 
-function ListModal({
+export function ListModal({
   title,
   onClose,
   children,
@@ -132,7 +138,7 @@ function ListModal({
   );
 }
 
-function CollabList({ list }: { list: Communs["collaborateurs"] }) {
+export function CollabList({ list }: { list: Communs["collaborateurs"] }) {
   return (
     <ul className="space-y-1">
       {list.map((c) => (

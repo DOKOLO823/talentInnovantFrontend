@@ -38,4 +38,9 @@ export const mapChallengeToCard = (c: any) => ({
     ? `${apifile}/${c.user.pp}`
     : "../assets/images/ppe.png",
   entrepriseId: c.user_id,
+
+  delai: c.delai ?? null,
+collabInteresses: c.collab_interesses ?? null,
+collabLikeurs: c.collab_likeurs ?? null,
+
 });

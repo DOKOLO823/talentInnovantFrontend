@@ -20,6 +20,7 @@ import {
   Settings,
 } from "lucide-react";
 import ProjectSubmissionModal from "./modals/ProjectSubmissionModal";
+import ChallengeCollabRows from "./ChallengeCollabRows";
 
 interface Challenge {
   id: number;
@@ -40,6 +41,15 @@ interface Challenge {
   entrepriseNom: string;
   entrepriseLogo: string;
   entrepriseId: number;
+  delai?: { etat: string; duree: string; carte: string; detail: string } | null;
+  collabInteresses?: {
+    count: number;
+    apercu: { id: number; pp?: string | null }[];
+  } | null;
+  collabLikeurs?: {
+    count: number;
+    apercu: { id: number; pp?: string | null }[];
+  } | null;
 }
 
 // 1. Modal Interstitielle (Redirection Externe)
@@ -161,6 +171,16 @@ export default function ChallengeCard({ challenge }: { challenge: Challenge }) {
   const views = Number(challenge?.views || 0);
 
   const delayInfo = useMemo(() => {
+    if (challenge.delai?.carte) {
+      return {
+        text: challenge.delai.carte,
+        color:
+          challenge.delai.etat === "termine"
+            ? "text-gray-500"
+            : "text-orange-700",
+      };
+    }
+
     const now = new Date();
     const start = new Date(challenge.startDate);
     const end = new Date(challenge.endDate);
@@ -197,7 +217,12 @@ export default function ChallengeCard({ challenge }: { challenge: Challenge }) {
         color: "text-gray-500",
       };
     }
-  }, [challenge.startDate, challenge.endInscription, challenge.endDate]);
+  }, [
+    challenge.delai,
+    challenge.startDate,
+    challenge.endInscription,
+    challenge.endDate,
+  ]);
 
   const handleParticipate = () => {
     const auth = localStorage.getItem("auth");
@@ -402,14 +427,25 @@ export default function ChallengeCard({ challenge }: { challenge: Challenge }) {
           </button>
 
           <div className="flex flex-row justify-start items-center overflow-x-auto gap-2 w-full scrollbar-hide">
-            {challenge.categories.map((cat) => (
-              <div
-                key={cat}
-                className="text-xs font-medium px-3 py-1 rounded-full bg-orange-50 text-orange-700 border border-orange-100 whitespace-nowrap flex-shrink-0"
-              >
-                {cat}
+            {(challenge.collabInteresses?.count ?? 0) > 0 ||
+            (challenge.collabLikeurs?.count ?? 0) > 0 ? (
+              <ChallengeCollabRows
+                challengeId={challenge.id}
+                interesses={challenge.collabInteresses}
+                likeurs={challenge.collabLikeurs}
+              />
+            ) : (
+              <div className="flex flex-row justify-start items-center overflow-x-auto gap-2 w-full scrollbar-hide">
+                {challenge.categories.map((cat) => (
+                  <div
+                    key={cat}
+                    className="text-xs font-medium px-3 py-1 rounded-full bg-orange-50 text-orange-700 border border-orange-100 whitespace-nowrap flex-shrink-0"
+                  >
+                    {cat}
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
           </div>
 
           <div className="flex items-center gap-1 text-sm border-b pb-2">
