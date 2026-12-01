@@ -10,6 +10,7 @@ import {
   Loader2,
   LogIn,
   UserPlus,
+  Mail,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/app/lib/api";
@@ -682,27 +683,43 @@ function SentRequestCard({ request }: { request: any }) {
   );
 }
 
+function EmailIcon() {
+  const [failed, setFailed] = useState(false);
+  return failed ? (
+    <Mail className="w-8 h-8 text-slate-600" />
+  ) : (
+    <img
+      src="/assets/images/email.png"
+      alt="Email"
+      className="w-8 h-8 object-contain"
+      onError={() => setFailed(true)} // image absente : icône de repli, aucune erreur
+    />
+  );
+}
+
 function ActiveCollabCard({ talent }: { talent: any }) {
   const person = talent;
 
-  // --- FONCTION DE CORRECTION DU NUMÉRO ---
   const formatWhatsAppNumber = (num: any) => {
     if (num === null || num === undefined) return "";
     let cleaned = String(num).replace(/\D/g, "");
     if (!cleaned) return "";
-
-    // Gestion de l'indicatif Cameroun (237)
     if (!cleaned.startsWith("237")) {
-      if (cleaned.startsWith("0")) {
-        cleaned = cleaned.substring(1);
-      }
+      if (cleaned.startsWith("0")) cleaned = cleaned.substring(1);
       cleaned = "237" + cleaned;
     }
-
     return cleaned;
   };
 
   const formattedPhone = formatWhatsAppNumber(person.telephone);
+  // Un numéro n'est exploitable que s'il contient assez de chiffres
+  const hasPhone =
+    String(person.telephone ?? "").replace(/\D/g, "").length >= 6;
+  const email =
+    typeof person.email === "string" &&
+    /^\S+@\S+\.\S+$/.test(person.email.trim())
+      ? person.email.trim()
+      : "";
 
   const message = `Bonjour ${person.prenom}, nous sommes collaborateurs sur TALENT INNOVANT. Je viens vers toi pour discuter d'un projet. Es-tu disponible pour échanger ?`;
   const encodedMessage = encodeURIComponent(message);
@@ -710,6 +727,7 @@ function ActiveCollabCard({ talent }: { talent: any }) {
 
   const tile =
     "flex flex-col items-center gap-2 p-3 bg-slate-50 border border-slate-100 rounded-xl transition-all active:scale-95";
+  const nbTiles = (hasPhone ? 3 : 0) + (email ? 1 : 0);
 
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition h-full">
@@ -736,51 +754,74 @@ function ActiveCollabCard({ talent }: { talent: any }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2.5">
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`${tile} hover:bg-green-50 hover:border-green-100`}
+      {nbTiles === 0 ? (
+        <p className="text-xs text-slate-500 text-center py-2">
+          Aucun moyen de contact renseigné.
+        </p>
+      ) : (
+        <div
+          className="grid gap-2.5"
+          style={{ gridTemplateColumns: `repeat(${nbTiles}, minmax(0, 1fr))` }}
         >
-          <img
-            src="/assets/images/zap.png"
-            alt="WhatsApp"
-            className="w-8 h-8 object-contain"
-          />
-          <span className="text-[10px] font-semibold text-slate-700 text-center leading-tight">
-            Discuter sur WhatsApp
-          </span>
-        </a>
+          {hasPhone && (
+            <>
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${tile} hover:bg-green-50 hover:border-green-100`}
+              >
+                <img
+                  src="/assets/images/zap.png"
+                  alt="WhatsApp"
+                  className="w-8 h-8 object-contain"
+                />
+                <span className="text-[10px] font-semibold text-slate-700 text-center leading-tight">
+                  Discuter sur WhatsApp
+                </span>
+              </a>
+              <a
+                href={`tel:${person.telephone}`}
+                className={`${tile} hover:bg-blue-50 hover:border-blue-100`}
+              >
+                <img
+                  src="/assets/images/call.png"
+                  alt="Appeler"
+                  className="w-8 h-8 object-contain"
+                />
+                <span className="text-[10px] font-semibold text-slate-700 text-center leading-tight">
+                  Appeler
+                </span>
+              </a>
+              <a
+                href={`sms:${person.telephone}?body=${encodedMessage}`}
+                className={`${tile} hover:bg-orange-50 hover:border-orange-100`}
+              >
+                <img
+                  src="/assets/images/sms.png"
+                  alt="SMS"
+                  className="w-8 h-8 object-contain"
+                />
+                <span className="text-[10px] font-semibold text-slate-700 text-center leading-tight">
+                  Envoyer un SMS
+                </span>
+              </a>
+            </>
+          )}
 
-        <a
-          href={`tel:${person.telephone}`}
-          className={`${tile} hover:bg-blue-50 hover:border-blue-100`}
-        >
-          <img
-            src="/assets/images/call.png"
-            alt="Appeler"
-            className="w-8 h-8 object-contain"
-          />
-          <span className="text-[10px] font-semibold text-slate-700 text-center leading-tight">
-            Appeler
-          </span>
-        </a>
-
-        <a
-          href={`sms:${person.telephone}?body=${encodedMessage}`}
-          className={`${tile} hover:bg-orange-50 hover:border-orange-100`}
-        >
-          <img
-            src="/assets/images/sms.png"
-            alt="SMS"
-            className="w-8 h-8 object-contain"
-          />
-          <span className="text-[10px] font-semibold text-slate-700 text-center leading-tight">
-            Envoyer un SMS
-          </span>
-        </a>
-      </div>
+          {email && (
+            <a
+              href={`mailto:${email}?subject=${encodeURIComponent("Collaboration sur TALENT INNOVANT")}&body=${encodedMessage}`}
+              className={`${tile} hover:bg-slate-100 hover:border-slate-200`}
+            >
+              <EmailIcon />
+              <span className="text-[10px] font-semibold text-slate-700 text-center leading-tight">
+                Contacter par email
+              </span>
+            </a>
+          )}
+        </div>
+      )}
     </div>
   );
 }

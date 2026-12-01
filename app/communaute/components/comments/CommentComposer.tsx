@@ -4,7 +4,7 @@
 // Zone de saisie : le bouton Envoyer n'apparaît que si le texte n'est pas vide ;
 // pendant l'envoi il est remplacé par un spinner ; après l'envoi le champ se vide.
 
-import { RefObject, useEffect, useState } from "react";
+import { RefObject, useEffect, useState, type ReactNode } from "react";
 import { Loader2, Send, Smile } from "lucide-react";
 import Avatar from "../common/Avatar";
 import StickerPicker from "./StickerPicker";
@@ -24,12 +24,14 @@ export default function CommentComposer({
   autoFocus = false,
   showStickersByDefault = false,
   inputRef,
+  footer,
 }: {
   onSubmit: (payload: ComposerPayload) => Promise<boolean>;
   placeholder?: string;
   autoFocus?: boolean;
   showStickersByDefault?: boolean;
   inputRef?: RefObject<HTMLTextAreaElement | null>;
+  footer?: ReactNode;
 }) {
   const me = useCurrentUser();
   const [text, setText] = useState("");
@@ -141,6 +143,7 @@ export default function CommentComposer({
           )}
         </div>
       </div>
+      {footer && <div className="pl-[46px]">{footer}</div>}
     </div>
   );
 }

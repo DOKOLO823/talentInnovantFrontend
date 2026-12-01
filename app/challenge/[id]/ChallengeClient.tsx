@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo, useRef } from "react";
+import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Calendar,
@@ -69,6 +69,9 @@ import ExternalRedirectModal, {
 import ChallengeTalentsIndicators from "@/app/components/ChallengeTalentsIndicators";
 import { useAuthHrefs } from "@/app/lib/authRedirect";
 import ProvenanceBadge from "@/app/components/ProvenanceBadge";
+import ChallengeComments, {
+  type CStats,
+} from "@/app/components/challenge-comments/ChallengeComments";
 
 // "3 jours", "1 heure"...
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
@@ -471,6 +474,16 @@ export default function ChallengeClient() {
   const tabsContainerRef = useRef<HTMLDivElement>(null);
   const contentAnchorRef = useRef<HTMLDivElement>(null);
 
+  const [commentStats, setCommentStats] = useState<CStats>({
+    total: 0,
+    interpellations: 0,
+    non_lus: 0,
+  });
+  const onCommentStats = useCallback(
+    (p: Partial<CStats>) => setCommentStats((prev) => ({ ...prev, ...p })),
+    [],
+  );
+
   // fonction pour gerer le scroll de l'ecran quand on clique sur un tab
   const handleTabClick = (
     e: React.MouseEvent<HTMLButtonElement>,
@@ -549,6 +562,8 @@ export default function ChallengeClient() {
         });
         setLikeursIds(response.data.likeurs_ids || []);
         setSuiveurIds(response.data.suiveurs_ids || []);
+        if (response.data.commentaires)
+          setCommentStats(response.data.commentaires);
       }
     } catch (error) {
       toast.error("Erreur de chargement");
@@ -581,8 +596,11 @@ export default function ChallengeClient() {
   useEffect(() => {
     if (challenge) {
       const isInternal = challenge?.site?.toLowerCase() === "talent innovant";
+      const wanted = new URLSearchParams(window.location.search).get("onglet");
 
-      if (isOwner || isAdmin) {
+      if (wanted === "commentaires") {
+        setActiveTab("comments");
+      } else if (isOwner || isAdmin) {
         setActiveTab("stats");
       } else if (isJury && isInternal) {
         setActiveTab("evaluate");
@@ -696,6 +714,11 @@ export default function ChallengeClient() {
     { id: "rules", label: "Règles" },
     { id: "criteria", label: "Critères" },
     { id: "rewards", label: "Récompenses" },
+    {
+      id: "comments",
+      label: `Commentaires${commentStats.total > 0 ? ` (${commentStats.total})` : ""}`,
+      badge: commentStats.non_lus,
+    },
     challenge?.site?.toLowerCase() == "talent innovant" && {
       id: "participants",
       label: "Participants",
@@ -704,7 +727,7 @@ export default function ChallengeClient() {
       id: "results",
       label: "Résultats",
     },
-  ].filter(Boolean) as { id: string; label: string }[];
+  ].filter(Boolean) as { id: string; label: string; badge?: number }[];
 
   const status = getChallengeStatus(challenge);
   const views = Number(challenge?.nombrevues || 0);
@@ -881,6 +904,11 @@ export default function ChallengeClient() {
               className={`px-6 py-3 whitespace-nowrap font-medium border-b-2 transition ${activeTab === t.id ? "border-orange-700 text-orange-700" : "border-transparent text-gray-600 hover:text-black"}`}
             >
               {t.label}
+              {t.badge ? (
+                <span className="ml-1.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-orange-700 px-1.5 text-[10px] font-bold text-white">
+                  {t.badge > 99 ? "99+" : t.badge}
+                </span>
+              ) : null}
             </button>
           ))}
         </div>
@@ -955,6 +983,20 @@ export default function ChallengeClient() {
               challenge={challenge}
               isOwner={isOwner}
               currentUser={currentUser}
+            />
+          )}
+
+          {activeTab === "comments" && (
+            <ChallengeComments
+              challengeId={challenge.id}
+              ownerId={challenge.user_id}
+              currentUser={currentUser}
+              stats={commentStats}
+              onStatsChange={onCommentStats}
+              onLoginRequired={(msg) => {
+                setLoginReason(msg);
+                setShowLoginModal(true);
+              }}
             />
           )}
         </div>
@@ -2126,11 +2168,7 @@ function OverviewSection({ challenge }: any) {
     }
 
     if (items.length === 0) {
-      return (
-        <p className="text-gray-700 leading-relaxed">
-          Atteindre les meilleurs résultats selon les critères définis.
-        </p>
-      );
+      return "";
     }
 
     return (
@@ -2294,9 +2332,11 @@ function OverviewSection({ challenge }: any) {
       {/* 1. Thème, Description et Objectifs */}
       <div className="space-y-6">
         <div>
-          <h3 className="text-black font-extrabold flex items-center gap-2 mb-2 first-letter:uppercase tracking-tight">
-            <Globe size={18} className="text-orange-600" /> Thème
-          </h3>
+          {challenge.theme && (
+            <h3 className="text-black font-extrabold flex items-center gap-2 mb-2 first-letter:uppercase tracking-tight">
+              <Globe size={18} className="text-orange-600" /> Thème
+            </h3>
+          )}
           <p className="text-gray-700 font-medium">{challenge?.theme || ""}</p>
         </div>
 
@@ -2310,9 +2350,11 @@ function OverviewSection({ challenge }: any) {
         </div>
 
         <div>
-          <h3 className="text-black font-extrabold flex items-center gap-2 mb-2 first-letter:uppercase tracking-tight">
-            <Trophy size={18} className="text-orange-600" /> Objectifs
-          </h3>
+          {renderObjectifs(challenge) != "" && (
+            <h3 className="text-black font-extrabold flex items-center gap-2 mb-2 first-letter:uppercase tracking-tight">
+              <Trophy size={18} className="text-orange-600" /> Objectifs
+            </h3>
+          )}
 
           {renderObjectifs(challenge)}
         </div>
