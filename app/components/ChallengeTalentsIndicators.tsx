@@ -24,24 +24,39 @@ type Etats = Record<number, Etat>;
 
 const nf = (n: number) => new Intl.NumberFormat("fr-FR").format(n);
 
-const TEXTE: Record<Kind, (n: number) => string> = {
-  interesses: (n) =>
-    `talent${n > 1 ? "s" : ""} ${n > 1 ? "s'intéressent" : "s'intéresse"} à ce challenge`,
-  likeurs: (n) =>
-    `talent${n > 1 ? "s" : ""} ${n > 1 ? "aiment" : "aime"} ce challenge`,
-};
 const TITRE: Record<Kind, string> = {
   interesses: "Talents intéressés par ce challenge",
   likeurs: "Talents qui aiment ce challenge",
 };
 
+function formatTalentsText(
+  kind: Kind,
+  n: number,
+  challengesite?: string,
+): string {
+  if (kind === "likeurs") {
+    return `talent${n > 1 ? "s" : ""} ${n > 1 ? "aiment" : "aime"} ce challenge`;
+  }
+  const isTalentInnovant =
+    challengesite?.trim().toLowerCase() === "talent innovant";
+  const verbe =
+    n > 1
+      ? isTalentInnovant
+        ? "participent"
+        : "s'intéressent"
+      : isTalentInnovant
+        ? "participe"
+        : "s'intéresse";
+  return `talent${n > 1 ? "s" : ""} ${verbe} à ce challenge`;
+}
+
 function Line({
   data,
-  kind,
+  label,
   onClick,
 }: {
   data: Preview;
-  kind: Kind;
+  label: string;
   onClick: () => void;
 }) {
   return (
@@ -55,8 +70,7 @@ function Line({
         fallback={PP}
       />
       <span className="min-w-0 flex-1 text-sm leading-tight text-gray-700">
-        <b className="text-orange-700">{nf(data.count)}</b>{" "}
-        {TEXTE[kind](data.count)}
+        <b className="text-orange-700">{nf(data.count)}</b> {label}
       </span>
       <span className="inline-flex shrink-0 items-center text-xs font-bold text-orange-700 group-hover:underline">
         Voir <ChevronRight size={14} />
@@ -221,11 +235,13 @@ function TalentsModal({
 
 export default function ChallengeTalentsIndicators({
   challengeId,
+  challengesite,
   currentUser,
   refreshKey,
   onLoginRequired,
 }: {
   challengeId: number | string;
+  challengesite?: string;
   currentUser: any;
   refreshKey?: string;
   onLoginRequired?: (kind: Kind) => void;
@@ -312,10 +328,18 @@ export default function ChallengeTalentsIndicators({
   return (
     <div className="mt-4 flex flex-col items-start gap-1.5 px-4 md:px-6">
       {i && i.count > 0 && (
-        <Line data={i} kind="interesses" onClick={() => choose("interesses")} />
+        <Line
+          data={i}
+          label={formatTalentsText("interesses", i.count, challengesite)}
+          onClick={() => choose("interesses")}
+        />
       )}
       {l && l.count > 0 && (
-        <Line data={l} kind="likeurs" onClick={() => choose("likeurs")} />
+        <Line
+          data={l}
+          label={formatTalentsText("likeurs", l.count, challengesite)}
+          onClick={() => choose("likeurs")}
+        />
       )}
 
       {open && currentUser && (

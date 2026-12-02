@@ -775,14 +775,14 @@ export default function ChallengeClient() {
         </div>
       )}
 
-      <div className="flex flex-col gap-3 px-4 md:px-6 mt-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+      <div className="flex flex-col gap-3 px-4 md:px-6 mt-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4 w-full">
         {/* Groupe 1 : bouton principal + nombre de vues */}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 md:h-12 w-full md:w-1/3">
           {(isOwner || isJury) &&
             challenge?.site?.toLowerCase() == "talent innovant" && (
               <button
                 onClick={() => setShowPreviewModal(true)}
-                className="px-3 text-orange-700 flex items-center justify-center gap-2 py-3 hover:bg-orange-100 font-bold rounded-xl transition-all border border-orange-700 text-sm md:text-base"
+                className="px-3 text-orange-700 flex items-center justify-center gap-2 flex flex-row justify-center items-center w-full py-3 hover:bg-orange-100 font-bold rounded-xl transition-all border border-orange-700 text-sm md:text-base"
               >
                 <Eye size={18} /> Voir le formulaire de participation
               </button>
@@ -793,7 +793,7 @@ export default function ChallengeClient() {
             !isJury && (
               <button
                 onClick={handleParticipate}
-                className="bg-orange-700 hover:bg-orange-800 text-white md:px-6 md:py-2 px-6 py-2 rounded-xl shadow flex items-center gap-2 transition-all active:scale-95 text-sm md:text-base"
+                className="bg-orange-700 hover:bg-orange-800 text-white flex flex-row justify-center items-center w-full px-6 py-3 rounded-xl shadow flex items-center gap-2 transition-all active:scale-95 text-sm md:text-base"
               >
                 <UserPlus size={18} /> Participer à ce challenge
               </button>
@@ -802,12 +802,15 @@ export default function ChallengeClient() {
           {challenge?.site?.toLowerCase() != "talent innovant" && (
             <button
               onClick={handleParticipate}
-              className="bg-orange-700 hover:bg-orange-800 text-white md:px-6 md:py-2 px-6 py-2 rounded-xl shadow flex items-center gap-2 transition-all active:scale-95 text-sm md:text-base"
+              className="bg-orange-700 hover:bg-orange-800 text-white flex flex-row justify-center items-center w-full px-6 py-3 rounded-xl shadow flex items-center gap-2 transition-all active:scale-95 text-sm md:text-base"
             >
-              <ExternalLink size={18} /> Aller au challenge
+              <ExternalLink size={18} /> <span>Aller au challenge</span>
             </button>
           )}
+        </div>
 
+        {/* Groupe 2 : like, options, actions propriétaire */}
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 sm:flex-1">
           {/* Nombre de vues : masqué si 0 */}
           {views > 0 && (
             <span
@@ -821,14 +824,11 @@ export default function ChallengeClient() {
               <span className="">vue{views > 1 ? "s" : ""}</span>
             </span>
           )}
-        </div>
 
-        {/* Groupe 2 : like, options, actions propriétaire */}
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3 sm:flex-1">
           <button
             onClick={handleLike}
             disabled={loaderLikeChallenge}
-            className={`px-4 py-2 min-w-[48px] rounded-lg flex items-center justify-center gap-2 border transition-all active:scale-95 ${
+            className={`px-4 min-w-[48px] rounded-lg flex items-center justify-center gap-2 py-0.5 border transition-all active:scale-95 ${
               hasLiked
                 ? "bg-orange-50 border-orange-700 text-orange-700"
                 : "bg-white text-gray-700 hover:bg-gray-100"
@@ -883,6 +883,7 @@ export default function ChallengeClient() {
 
       <ChallengeTalentsIndicators
         challengeId={challengeId}
+        challengesite={challenge?.site}
         currentUser={currentUser}
         refreshKey={likeursIds.join(",")}
         onLoginRequired={(kind) => {

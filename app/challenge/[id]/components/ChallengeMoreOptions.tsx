@@ -179,7 +179,7 @@ export default function ChallengeMoreOptions({
       {/* Bouton principal "Plus d'options" */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-400 hover:border-orange-300 hover:bg-orange-50 rounded-lg text-black transition-all active:scale-95"
+        className="flex items-center gap-2 px-4 py-1 bg-white border border-gray-400 hover:border-orange-300 hover:bg-orange-50 rounded-lg text-black transition-all active:scale-95"
       >
         <MoreHorizontal size={18} />
         <span className="text-sm font-medium">Options</span>
