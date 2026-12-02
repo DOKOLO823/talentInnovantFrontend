@@ -484,6 +484,47 @@ export default function ChallengeClient() {
     [],
   );
 
+  // Centre un onglet dans la barre horizontale. N'agit jamais sur le défilement vertical.
+  const centerTab = useCallback((id: string, smooth = true) => {
+    const box = tabsContainerRef.current;
+    const el = box?.querySelector<HTMLElement>(`[data-tab-id="${id}"]`);
+    if (!box || !el) return;
+    const b = box.getBoundingClientRect();
+    const t = el.getBoundingClientRect();
+    const max = box.scrollWidth - box.clientWidth;
+    const left = Math.max(
+      0,
+      Math.min(
+        max,
+        box.scrollLeft + (t.left - b.left) - (b.width - t.width) / 2,
+      ),
+    );
+    if (Math.abs(box.scrollLeft - left) < 2) return;
+    box.scrollTo({ left, behavior: smooth ? "smooth" : "auto" });
+  }, []);
+
+  // Onglet actif (clic, notification, e-mail…) : centré dès que la barre est affichée,
+  // puis recentré si son libellé change de largeur (compteurs qui arrivent) et qu'il sort de l'écran.
+  const tabsReady = !loading && !!challenge;
+  useEffect(() => {
+    if (!tabsReady) return;
+    const box = tabsContainerRef.current;
+    const el = box?.querySelector<HTMLElement>(`[data-tab-id="${activeTab}"]`);
+    if (!box || !el) return;
+
+    const raf = requestAnimationFrame(() => centerTab(activeTab));
+    const ro = new ResizeObserver(() => {
+      const b = box.getBoundingClientRect();
+      const t = el.getBoundingClientRect();
+      if (t.left < b.left || t.right > b.right) centerTab(activeTab);
+    });
+    ro.observe(el);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [activeTab, tabsReady, centerTab]);
+
   // fonction pour gerer le scroll de l'ecran quand on clique sur un tab
   const handleTabClick = (
     e: React.MouseEvent<HTMLButtonElement>,
@@ -492,13 +533,8 @@ export default function ChallengeClient() {
     // 1. Changer l'onglet actif
     setActiveTab(tabId);
 
-    // 2. Scroll Horizontal du bouton (pour le centrer ou le rendre visible)
-    const target = e.currentTarget;
-    target.scrollIntoView({
-      behavior: "smooth",
-      block: "nearest",
-      inline: "center", // Centre le tab dans la zone visible horizontalement
-    });
+    // 2. Scroll horizontal : même fonction que pour l'ouverture depuis une notification
+    centerTab(tabId);
 
     // 3. Scroll Vertical de la page
     // On attend un court instant que l'onglet s'active pour défiler
@@ -714,11 +750,7 @@ export default function ChallengeClient() {
     { id: "rules", label: "Règles" },
     { id: "criteria", label: "Critères" },
     { id: "rewards", label: "Récompenses" },
-    {
-      id: "comments",
-      label: `Commentaires${commentStats.total > 0 ? ` (${commentStats.total})` : ""}`,
-      badge: commentStats.non_lus,
-    },
+
     challenge?.site?.toLowerCase() == "talent innovant" && {
       id: "participants",
       label: "Participants",
@@ -726,6 +758,11 @@ export default function ChallengeClient() {
     challenge?.site?.toLowerCase() == "talent innovant" && {
       id: "results",
       label: "Résultats",
+    },
+    {
+      id: "comments",
+      label: `Commentaires${commentStats.total > 0 ? ` (${commentStats.total})` : ""}`,
+      badge: commentStats.non_lus,
     },
   ].filter(Boolean) as { id: string; label: string; badge?: number }[];
 
@@ -897,10 +934,14 @@ export default function ChallengeClient() {
       />
 
       <div className="sticky top-0 bg-white z-[40] mt-10 border-b">
-        <div className="flex overflow-x-auto no-scrollbar scrollbar-hide scroll-smooth">
+        <div
+          ref={tabsContainerRef}
+          className="flex overflow-x-auto no-scrollbar scrollbar-hide scroll-smooth"
+        >
           {tabs?.map((t) => (
             <button
               key={t.id}
+              data-tab-id={t.id}
               onClick={(e) => handleTabClick(e, t.id)}
               className={`px-6 py-3 whitespace-nowrap font-medium border-b-2 transition ${activeTab === t.id ? "border-orange-700 text-orange-700" : "border-transparent text-gray-600 hover:text-black"}`}
             >
