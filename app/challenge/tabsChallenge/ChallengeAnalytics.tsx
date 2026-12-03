@@ -29,6 +29,7 @@ import {
   Phone,
   Mail,
   X,
+  Smartphone,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { apiFetch } from "@/app/lib/api";
@@ -934,38 +935,40 @@ export default function ChallengeAnalytics({
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
               <StatCard
                 icon={Eye}
-                label="Vues totales"
+                label="Vues totales distinctes"
                 value={nf(o.vues_total)}
                 hint={`${nf(o.vues_connectes)} connectés · ${nf(o.vues_deconnectes)} déconnectés`}
                 help="Nombre de consultations de la page de votre challenge sur TALENT INNOVANT par les talents connectés ou déconnectés."
               />
               <StatCard
                 icon={Users}
-                label="Visiteurs uniques"
+                label="Vues connectées distinctes"
                 value={nf(o.visiteurs_uniques)}
                 help="Nombre de talents ayant consulté la page de votre challenge sur TALENT INNOVANT en étant connectés."
               />
               {isExternal ? (
                 <>
                   <StatCard
-                    icon={MousePointerClick}
-                    label="Clics de confirmation"
-                    value={nf(o.clics_total)}
-                    hint="Redirections confirmées vers votre plateforme."
-                    help="Nombre de fois où un talent connecté a cliqué sur « Continuer vers le challenge » pour aller sur votre plateforme."
-                  />
-                  <StatCard
                     icon={UserCheck}
-                    label="Visiteurs distincts ayant confirmé"
+                    label="Clics de confirmation distincts"
                     value={nf(o.visiteurs_distincts)}
                     help="Nombre de talents différents ayant confirmé leur redirection vers votre plateforme. Un même talent est comptabilisé une seule fois, même s'il confirme plusieurs fois."
                   />
+
+                  <StatCard
+                    icon={MousePointerClick}
+                    label="Clics de confirmation totaux"
+                    value={nf(o.clics_total)}
+                    hint="Nombre total de redirections confirmées vers votre plateforme."
+                    help="Nombre de fois où un talent connecté a cliqué sur « Continuer vers le challenge » pour aller sur votre plateforme. Un même talent peut confirmer plusieurs fois."
+                  />
+
                   <StatCard
                     icon={Target}
                     label="Taux de clics (CTR)"
                     value={pct(o.ctr)}
-                    hint="Clics de confirmation / vues totales."
-                    help="Part des vues qui ont abouti à un clic vers votre plateforme."
+                    hint="Clics de confirmation / visiteurs uniques connectés."
+                    help="Part des talents connectés ayant consulté la page de votre challenge (sur TALENT INNOVANT) et qui ont cliqué pour aller sur votre plateforme."
                   />
                 </>
               ) : (
@@ -986,8 +989,8 @@ export default function ChallengeAnalytics({
                     icon={Target}
                     label="Taux de participation"
                     value={pct(o.taux_participation)}
-                    hint="Participants / vues totales."
-                    help="Part des vues de la page qui ont abouti à une participation."
+                    hint="Participants / vues connectées."
+                    help="Part des vues sur votre challenge des talents connectés qui ont abouti à une participation."
                   />
                 </>
               )}
@@ -996,6 +999,33 @@ export default function ChallengeAnalytics({
                 label="Partages enregistrés"
                 value={nf(o.partages)}
                 help="Nombre de partages effectués par des utilisateurs connectés. Les partages effectués par des utilisateurs non connectés ne sont pas enregistrés."
+              />
+
+              <StatCard
+                icon={Mail}
+                label="Talents informés par email"
+                value={
+                  !data.diffusion?.email?.count &&
+                  data.diffusion?.email?.estimation
+                    ? `≈ ${nf(data.diffusion.email.estimation)}`
+                    : nf(data.diffusion?.email?.count ?? 0)
+                }
+                hint={
+                  !data.diffusion?.email?.count &&
+                  data.diffusion?.email?.estimation
+                    ? "Estimation (talents traités) : diffusion antérieure au suivi précis des envois réussis."
+                    : data.diffusion?.email?.partiel
+                      ? "Suivi précis disponible pour une partie de la diffusion seulement."
+                      : undefined
+                }
+                help="Nombre de talents distincts ayant reçu au moins un e-mail concernant votre challenge. Seuls les envois réussis sont comptés."
+              />
+              <StatCard
+                icon={Smartphone}
+                label="Talents informés par SMS"
+                value={nf(data.diffusion?.sms?.count ?? 0)}
+                hint={data.diffusion?.sms?.disponible ? undefined : ""}
+                help="Nombre de talents distincts ayant reçu au moins un SMS concernant votre challenge."
               />
             </div>
             <div className="flex items-start gap-2 text-[11px] text-slate-600 leading-relaxed">
@@ -1186,18 +1216,6 @@ export default function ChallengeAnalytics({
                     data={data.participants_par_region}
                     help="Région indiquée dans le profil des participants. « Région non renseignée » : profil sans région."
                   />
-                  {data.informes && (
-                    <Card
-                      title="Talents informés du challenge"
-                      help="Talents ciblés (domaine, région, e-mails acceptés) auxquels l'annonce du challenge a été envoyée par e-mail."
-                    >
-                      <p className="text-sm text-slate-700">
-                        Par email : <b>{nf(data.informes.email)}</b> talent(s)
-                        traité(s) sur {nf(data.informes.cible)} ciblé(s)
-                        {data.informes.termine ? "" : " (envoi en cours)"}.
-                      </p>
-                    </Card>
-                  )}
                 </div>
               </Section>
             </div>
