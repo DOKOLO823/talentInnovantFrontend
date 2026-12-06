@@ -356,7 +356,7 @@ export default function HomePage() {
                   transition={{ duration: 0.5, ease: "easeInOut" }}
                   className="mt-3 text-base md:text-lg text-gray-600 leading-relaxed flex flex-row justify-center items-start gap-x-1"
                 >
-                  {welcomeMessages[currentMsgIndex].icon}
+                  {/* {welcomeMessages[currentMsgIndex].icon} */}
                   {welcomeMessages[currentMsgIndex].text}
                 </motion.p>
               </AnimatePresence>

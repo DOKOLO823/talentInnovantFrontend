@@ -157,17 +157,17 @@ export default function StepInfo({
 
     // Au moins une règle renseignée
     const reglesFilled = (data.regles ?? []).filter((r: string) => r.trim());
-    if (reglesFilled.length === 0 && lieuParam != "externe") {
-      newErrors.regles = "Veuillez renseigner au moins une règle.";
-    }
+    // if (reglesFilled.length === 0 && lieuParam != "externe") {
+    //   newErrors.regles = "Veuillez renseigner au moins une règle.";
+    // }
 
-    // Au moins une récompense
-    const recompFilled = (data.recompenses ?? []).filter((r: string) =>
-      r.trim(),
-    );
-    if (recompFilled.length === 0) {
-      newErrors.recompenses = "Veuillez renseigner au moins une récompense.";
-    }
+    // // Au moins une récompense
+    // const recompFilled = (data.recompenses ?? []).filter((r: string) =>
+    //   r.trim(),
+    // );
+    // if (recompFilled.length === 0) {
+    //   newErrors.recompenses = "Veuillez renseigner au moins une récompense.";
+    // }
 
     // Longueurs max
     const tooLongRegle = (data.regles ?? []).find(

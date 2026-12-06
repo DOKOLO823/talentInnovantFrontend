@@ -18,6 +18,7 @@ import {
   UserPlus,
   ExternalLink,
   Settings,
+  Megaphone,
 } from "lucide-react";
 import ProjectSubmissionModal from "./modals/ProjectSubmissionModal";
 import ChallengeCollabRows from "./ChallengeCollabRows";
@@ -44,6 +45,7 @@ interface Challenge {
   entrepriseNom: string;
   entrepriseLogo: string;
   entrepriseId: number;
+  sponsorise?: boolean;
   delai?: { etat: string; duree: string; carte: string; detail: string } | null;
   collabInteresses?: {
     count: number;
@@ -218,9 +220,19 @@ export default function ChallengeCard({ challenge }: { challenge: Challenge }) {
     });
   };
 
+  const isSponsored =
+    !!challenge.sponsorise && challenge.delai?.etat !== "termine";
+
   return (
     <>
       <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 w-full max-w-xs flex flex-col">
+        {isSponsored && (
+          <div className="bg-orange-700 text-white py-1 px-3 flex items-center justify-center gap-1.5 text-[10px] font-bold uppercase tracking-wider">
+            <Megaphone className="w-3 h-3" />
+            Challenge sponsorisé
+          </div>
+        )}
+
         <div className="bg-black text-white py-1 px-3 flex items-center justify-center gap-2 text-[10px] font-bold capitalise tracking-wider">
           <div className="flex flex-row justify-center items-center gap-1">
             <MapPin className="w-2.5 h-2.5" />

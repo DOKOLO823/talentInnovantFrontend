@@ -16,17 +16,12 @@ import {
   Plus,
   Trash2,
   AlertCircle,
-  MapPin,
   Scale,
   Link as LinkIcon,
   Info,
   Megaphone,
-  MessageCircle,
-  Wallet,
-  X,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { li } from "framer-motion/client";
 
 // ── Données géographiques ──
 const CAMEROON_REGIONS = [
@@ -55,21 +50,6 @@ const CAMEROON_GEO: Record<string, string[]> = {
   "Sud-Ouest": ["Buea", "Limbe", "Kumba", "Mamfe", "Tiko"],
 };
 
-const PACK_MAX_REGIONS: Record<string, number> = {
-  starter: 1,
-  standard: 3,
-  avance: 6,
-  premium: 10,
-};
-
-const DIFFUSION_EXTERNE_COUT = 5000;
-const EXTERNAL_MAX_REGIONS = 10; // pas de pack en externe : à ajuster si besoin
-const WHATSAPP_RECHARGE_URL =
-  "https://wa.me/237655624168?text=" +
-  encodeURIComponent(
-    "Bonjour, je souhaite recharger mon solde Talent Innovant pour activer la diffusion automatique.",
-  );
-
 interface StepOrganisationProps {
   data: any;
   onChange: (data: any) => void;
@@ -89,70 +69,6 @@ const sectionTitle =
 const errStyle =
   "flex items-center gap-1 text-red-600 text-[10px] font-bold mt-1";
 
-function SoldeInsuffisantModal({
-  isOpen,
-  onClose,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-}) {
-  if (!isOpen) return null;
-  return (
-    <div
-      className="fixed inset-0 z-[400] flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-md"
-      onClick={onClose}
-    >
-      <div
-        className="relative bg-white rounded-3xl shadow-2xl w-full max-w-sm p-8 text-center border border-slate-100"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute top-4 right-4 p-2 bg-slate-100 hover:bg-red-50 hover:text-red-500 rounded-full transition"
-        >
-          <X size={18} />
-        </button>
-
-        <div className="w-16 h-16 bg-orange-50 border border-orange-100 rounded-2xl flex items-center justify-center mx-auto mb-5">
-          <Wallet className="text-orange-700" size={28} />
-        </div>
-
-        <h3 className="text-lg font-black text-slate-900 mb-2">
-          Solde insuffisant
-        </h3>
-        <p className="text-sm text-slate-600 leading-relaxed">
-          La diffusion automatique d'un challenge externe coûte{" "}
-          <span className="font-bold text-slate-900">5 000 FCFA</span>. Votre
-          solde doit être d'au moins 5 000 FCFA pour activer ce service.
-        </p>
-
-        <div className="mt-6 flex flex-col gap-3">
-          <a
-            href={WHATSAPP_RECHARGE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 w-full py-3 bg-[#25D366] hover:brightness-95 text-white font-bold rounded-xl text-sm shadow-lg shadow-green-200 transition"
-          >
-            <MessageCircle size={18} fill="currentColor" /> Recharger via
-            WhatsApp
-          </a>
-          <button
-            type="button"
-            onClick={onClose}
-            className="py-2.5 text-sm font-bold text-slate-500 hover:text-slate-800 transition"
-          >
-            Fermer
-          </button>
-        </div>
-        <p className="mt-3 text-[10px] text-slate-500">
-          La recharge est facultative : vous pouvez publier sans diffusion.
-        </p>
-      </div>
-    </div>
-  );
-}
-
 export default function StepOrganisation({
   data,
   onChange,
@@ -168,7 +84,6 @@ export default function StepOrganisation({
 
   const searchParams = useSearchParams();
   const lieuParam = searchParams.get("lieu");
-  const packParam = searchParams.get("pack") ?? "";
 
   const isModification = !!data.id;
   const isInterne = isModification
@@ -176,57 +91,17 @@ export default function StepOrganisation({
     : lieuParam == "interne";
 
   const isExterne = !isInterne;
-  const [showSoldeModal, setShowSoldeModal] = useState(false);
 
   const typechallenge = useSearchParams().get("typechallenge");
   // pour mode edit
   const effectiveTypechallenge = data.typechallenge || typechallenge;
+  // la campagne (e-mail, SMS, réseaux) est configurée AVANT le formulaire
+  const isCampagneEntreprise = effectiveTypechallenge == "entreprise";
   const [lienExterne, setLienExterne] = useState(
     data.site && data.site != "talent innovant" ? data.site : "",
   );
 
-  const maxRegions = isInterne
-    ? (PACK_MAX_REGIONS[packParam] ?? PACK_MAX_REGIONS[data.pack] ?? 1)
-    : EXTERNAL_MAX_REGIONS;
-
   const isCanalDisabled = !isModification;
-
-  // diffuser challenge ?
-  const isAlreadyDiffused = !!Number(data.infonewchallenge);
-
-  // Initialisation canal selon param URL
-  useEffect(() => {
-    const patch: any = {};
-
-    if (lieuParam == "interne" && data.site != "talent innovant") {
-      patch.site = "talent innovant";
-    } else if (lieuParam != "interne" && data.site === undefined) {
-      patch.site = "";
-    }
-    if (packParam && !data.pack) patch.pack = packParam;
-
-    if (!data.typeevaluation_id) {
-      patch.typeevaluation_id =
-        typeof data.typeevaluation === "object"
-          ? data.typeevaluation?.id
-          : data.typeevaluation === "Jury"
-            ? 2
-            : data.typeevaluation === "Hybride"
-              ? 3
-              : 1;
-    }
-
-    if (
-      !isModification &&
-      lieuParam != "interne" &&
-      data.diffuserDefaultApplied === undefined
-    ) {
-      patch.diffuser = false;
-      patch.diffuserDefaultApplied = true;
-    }
-
-    if (Object.keys(patch).length) onChange({ ...data, ...patch });
-  }, []);
 
   // Chargement des utilisateurs (jurys potentiels)
   useEffect(() => {
@@ -262,7 +137,7 @@ export default function StepOrganisation({
       (typeof data.typeevaluation === "object"
         ? data.typeevaluation?.id
         : null) ||
-      1,
+      2,
   );
 
   // 2. Synchroniser l'état au premier rendu si typeevaluation_id est manquant dans data
@@ -316,49 +191,8 @@ export default function StepOrganisation({
     );
   };
 
-  // Solde lu depuis la session locale ; null = inconnu (le backend tranchera)
-  const getSolde = (): number | null => {
-    try {
-      const auth = localStorage.getItem("auth");
-      const s = auth ? JSON.parse(auth)?.user?.entreprise?.solde : undefined;
-      return s === undefined || s === null ? null : Number(s);
-    } catch {
-      return null;
-    }
-  };
-
-  const handleDiffuserToggle = (checked: boolean) => {
-    if (checked && isExterne) {
-      const solde = getSolde();
-      if (solde !== null && solde < DIFFUSION_EXTERNE_COUT) {
-        setShowSoldeModal(true);
-        return; // on ne coche pas
-      }
-    }
-    update("diffuser", checked);
-  };
-
   // ── Régions ──
   const selectedRegions: string[] = data.regions ?? [];
-
-  const toggleRegion = (region: string) => {
-    if (isAlreadyDiffused) return; // ✅ verrouillé après diffusion
-
-    if (selectedRegions.includes(region)) {
-      update(
-        "regions",
-        selectedRegions.filter((r) => r !== region),
-      );
-    } else {
-      if (selectedRegions.length >= maxRegions) {
-        toast.error(
-          `Le pack "${(packParam || data.pack || "sélectionné").toUpperCase()}" autorise au maximum ${maxRegions} région(s).`,
-        );
-        return;
-      }
-      update("regions", [...selectedRegions, region]);
-    }
-  };
 
   // ── Critères avec coefficients ──
   const criteres: { libelle: string; coefficient: number }[] =
@@ -404,24 +238,15 @@ export default function StepOrganisation({
       newErrors.jurys = "Veuillez sélectionner au moins un jury.";
     }
 
-    if (
-      effectiveTypechallenge == "entreprise" &&
-      data.diffuser !== false &&
-      selectedRegions.length === 0
-    ) {
-      newErrors.regions =
-        "Veuillez sélectionner au moins une région de diffusion.";
-    }
-
-    if (
-      data.typeevaluation !== "Vote" &&
-      criteres.length === 0 &&
-      lieuParam != "externe"
-    ) {
+    if (data.typeevaluation !== "Vote" && criteres.length === 0) {
       newErrors.criteres = "Veuillez ajouter au moins un critère d'évaluation.";
     }
 
-    if (criteres.some((c) => !c.libelle.trim()) && lieuParam != "externe") {
+    if (
+      criteres.some((c) => !c.libelle.trim()) &&
+      lieuParam != "externe" &&
+      data.typeevaluation !== "Vote"
+    ) {
       newErrors.criteres = "Tous les critères doivent avoir un intitulé.";
     }
 
@@ -487,12 +312,6 @@ export default function StepOrganisation({
         <p className="text-sm text-slate-500 mt-1">
           Configurez la visibilité et le protocole d'évaluation.
         </p>
-        {(packParam || data.pack) && isInterne && (
-          <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 bg-orange-50 border border-orange-200 rounded-full text-xs font-bold text-orange-700">
-            Pack : <span className="uppercase">{packParam || data.pack}</span>
-            <span>· {maxRegions} région(s) max</span>
-          </div>
-        )}
       </div>
 
       <div className="grid md:grid-cols-2 gap-6">
@@ -825,114 +644,43 @@ export default function StepOrganisation({
         </section>
       </div>
 
-      {/* ── RÉGIONS (challenge interne et externe) ── */}
-      {effectiveTypechallenge == "entreprise" && (
-        <>
-          {/* ── DIFFUSION AUTOMATIQUE ── */}
-          <section className={cardStyle}>
-            <h3 className={sectionTitle}>
-              <Megaphone size={16} className="text-orange-700" /> Diffusion
-              automatique
-            </h3>
+      {isCampagneEntreprise && isModification && (
+        <section className={cardStyle}>
+          <h3 className={sectionTitle}>
+            <Megaphone size={16} className="text-orange-700" /> Campagne de
+            diffusion
+          </h3>
+          <div className="space-y-2 text-sm text-slate-700">
+            <p>
+              <span className="font-bold">E-mail : </span>
+              {data.diffuser !== false && selectedRegions.length
+                ? selectedRegions.join(", ")
+                : "Non activée"}
+            </p>
+            <p>
+              <span className="font-bold">SMS : </span>
+              {(data.regions_sms ?? []).length
+                ? data.regions_sms.join(", ")
+                : "Non activés"}
+            </p>
+            <p>
+              <span className="font-bold">Réseaux sociaux : </span>
+              {Number(data.promotion_reseaux) === 1
+                ? "WhatsApp, Facebook, LinkedIn"
+                : "Non demandée"}
+            </p>
 
-            <label
-              className={`flex items-start gap-3 p-3 rounded-lg border transition-all ${
-                isAlreadyDiffused
-                  ? "bg-slate-50 border-slate-200 cursor-not-allowed opacity-70"
-                  : data.diffuser !== false
-                    ? "bg-orange-50 border-orange-200 cursor-pointer"
-                    : "bg-slate-50 border-slate-200 cursor-pointer"
-              }`}
-            >
-              <input
-                type="checkbox"
-                checked={data.diffuser !== false}
-                disabled={isAlreadyDiffused}
-                onChange={(e) => handleDiffuserToggle(e.target.checked)}
-                className="mt-0.5 w-5 h-5 accent-orange-700 shrink-0 disabled:cursor-not-allowed cursor-pointer"
-              />
-              <div>
-                <p
-                  className={`text-sm font-bold ${
-                    isAlreadyDiffused
-                      ? "text-slate-500"
-                      : data.diffuser !== false
-                        ? "text-orange-900"
-                        : "text-slate-500"
-                  }`}
-                >
-                  {data.diffuser !== false
-                    ? "Diffusion activée"
-                    : "Diffusion désactivée"}
-                </p>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Envoie un e-mail et une notification aux talents éligibles des
-                  régions ciblées dès la publication du challenge.
-                </p>
-
-                {isExterne && !isAlreadyDiffused && (
-                  <p className="text-xs font-bold text-orange-700 mt-1">
-                    Service facturé 5 000 FCFA, débités à la publication.
-                  </p>
-                )}
-              </div>
-            </label>
-
-            {isAlreadyDiffused && (
-              <div className="mt-3 flex items-start gap-2 p-3 bg-orange-50 border border-orange-100 rounded-lg">
-                <Info size={14} className="text-orange-600 mt-0.5 shrink-0" />
-                <p className="text-xs text-orange-700 font-medium">
-                  Ce challenge a déjà été diffusé aux talents. Ce paramètre
-                  ainsi que les régions ci-dessous ne sont plus modifiables.
-                </p>
-              </div>
-            )}
-          </section>
-
-          {/* ── RÉGIONS DE DIFFUSION — masqué si diffusion désactivée ── */}
-          {data.diffuser !== false && (
-            <section className={cardStyle}>
-              <h3 className={sectionTitle}>
-                <MapPin size={16} className="text-orange-700" /> Régions de
-                diffusion *
-                <span className="ml-auto text-[10px] font-bold text-slate-400 normal-case">
-                  {selectedRegions.length}/{maxRegions} sélectionnée(s)
-                </span>
-              </h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
-                {CAMEROON_REGIONS.map((region) => {
-                  const isSelected = selectedRegions.includes(region);
-                  const isDisabled =
-                    isAlreadyDiffused ||
-                    (!isSelected && selectedRegions.length >= maxRegions);
-                  return (
-                    <button
-                      key={region}
-                      type="button"
-                      onClick={() => toggleRegion(region)}
-                      disabled={isDisabled}
-                      className={`px-3 py-2 rounded-lg text-xs font-bold border transition-all ${
-                        isSelected
-                          ? "bg-orange-700 text-white border-orange-700"
-                          : isDisabled
-                            ? "bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed"
-                            : "bg-white text-slate-700 border-slate-200 hover:border-orange-400 hover:bg-orange-50"
-                      }`}
-                    >
-                      {region}
-                    </button>
-                  );
-                })}
-              </div>
-              {errors.regions && (
-                <p className={`${errStyle} mt-3`}>
-                  <AlertCircle size={10} />
-                  {errors.regions}
-                </p>
-              )}
-            </section>
-          )}
-        </>
+            <p>
+              <span className="font-bold">Challenge sponsorisé : </span>
+              {Number(data.sponsorise) === 1 ? "Oui, en tête de liste" : "Non"}
+            </p>
+          </div>
+          <p className="text-xs text-slate-500 mt-3 flex items-start gap-2">
+            <Info size={14} className="mt-0.5 shrink-0" />
+            La campagne a été réglée à la création du challenge et ne peut plus
+            être modifiée.
+          </p>
+        </section>
       )}
 
       {/* ── CRITÈRES D'ÉVALUATION AVEC COEFFICIENTS ── */}
@@ -1106,11 +854,6 @@ export default function StepOrganisation({
           Continuer vers les domaines →
         </button>
       </div>
-
-      <SoldeInsuffisantModal
-        isOpen={showSoldeModal}
-        onClose={() => setShowSoldeModal(false)}
-      />
     </div>
   );
 }

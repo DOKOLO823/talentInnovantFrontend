@@ -30,12 +30,19 @@ export default function DynamicFieldBuilder({ fields, setFields }: any) {
   }, [fields, setFields]);
 
   const updateField = (index: number, key: string, value: any) => {
-    const copy = [...fields];
-    copy[index][key] = value;
-    if (key === "type" && !["select", "checkbox"].includes(value)) {
-      copy[index].options = [];
-    }
-    setFields(copy);
+    setFields(
+      fields.map((f: any, i: number) =>
+        i !== index
+          ? f
+          : {
+              ...f,
+              [key]: value,
+              ...(key === "type" && !["select", "checkbox"].includes(value)
+                ? { options: [] }
+                : {}),
+            },
+      ),
+    );
   };
 
   const removeField = (index: number) => {
@@ -44,25 +51,40 @@ export default function DynamicFieldBuilder({ fields, setFields }: any) {
     }
   };
 
-  const addOption = (index: number) => {
-    const copy = [...fields];
-    copy[index].options = [...(copy[index].options || []), ""];
-    setFields(copy);
-  };
-
-  const updateOption = (fIdx: number, oIdx: number, val: string) => {
-    const copy = [...fields];
-    copy[fIdx].options[oIdx] = val;
-    setFields(copy);
-  };
-
-  const removeOption = (fIdx: number, oIdx: number) => {
-    const copy = [...fields];
-    copy[fIdx].options = copy[fIdx].options.filter(
-      (_: any, i: number) => i !== oIdx,
+  const addOption = (index: number) =>
+    setFields(
+      fields.map((f: any, i: number) =>
+        i === index ? { ...f, options: [...(f.options || []), ""] } : f,
+      ),
     );
-    setFields(copy);
-  };
+
+  const updateOption = (fIdx: number, oIdx: number, val: string) =>
+    setFields(
+      fields.map((f: any, i: number) =>
+        i === fIdx
+          ? {
+              ...f,
+              options: (f.options || []).map((o: string, j: number) =>
+                j === oIdx ? val : o,
+              ),
+            }
+          : f,
+      ),
+    );
+
+  const removeOption = (fIdx: number, oIdx: number) =>
+    setFields(
+      fields.map((f: any, i: number) =>
+        i === fIdx
+          ? {
+              ...f,
+              options: (f.options || []).filter(
+                (_: any, j: number) => j !== oIdx,
+              ),
+            }
+          : f,
+      ),
+    );
 
   // Styles Enterprise Edition
   const labelStyle =

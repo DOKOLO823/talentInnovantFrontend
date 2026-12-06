@@ -66,9 +66,9 @@ export default function StepGeneralInfo({
       newErrors.theme = "Le thème ne doit pas dépasser 250 caractères";
     }
     // description
-    if (data.description && data.description.length > 900) {
+    if (data.description && data.description.length > 5000) {
       newErrors.description =
-        "La description ne doit pas dépasser 900 caractères";
+        "La description ne doit pas dépasser 5000 caractères";
     }
     // details
     if (data.details && data.details.length > 1000) {
@@ -215,11 +215,15 @@ export default function StepGeneralInfo({
               <label className={labelStyle}>Description du projet</label>
               <textarea
                 rows={6}
+                maxLength={5000}
                 className={`${inputStyle} resize-none leading-relaxed`}
                 placeholder="Décrivez les objectifs, le contexte et les livrables attendus..."
                 value={data.description || ""}
                 onChange={(e) => update("description", e.target.value)}
               />
+              <p className="text-[10px] text-slate-400 mt-1 text-right">
+                {(data.description || "").length}/5000
+              </p>
             </div>
 
             {/* <div className="space-y-1">

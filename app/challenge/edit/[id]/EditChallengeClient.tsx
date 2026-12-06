@@ -95,6 +95,8 @@ export default function EditChallengeClient({
                 ? false
                 : true,
 
+            sms: Number(data.infosmschallenge) === 0,
+
             // ── Jurys : data.jurys est déjà un tableau d'objets user complets ──
             jurys: data.jurys?.map((j: any) => j.id) || [],
 
@@ -154,12 +156,12 @@ export default function EditChallengeClient({
 
   const getTypeEvaluationId = (type: string): string => {
     const mapping: Record<string, string> = {
-      Jury: "1",
-      Vote: "2",
+      Vote: "1",
+      Jury: "2",
       Hybride: "3",
       hybride: "3",
     };
-    return mapping[type] || "1";
+    return mapping[type] || "2";
   };
 
   const handleUpdate = async () => {
@@ -289,6 +291,10 @@ export default function EditChallengeClient({
       setIsSubmitting(false);
     }
   };
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [subStep, activeTab]);
 
   if (loading) {
     return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast, Toaster } from "react-hot-toast";
 import { apiFetch } from "@/app/lib/api";
@@ -32,6 +32,33 @@ export default function CreateChallengeClient({
   const typeChallenge = searchParams.get("typechallenge") || "entreprise";
   const isTalentChallenge = typeChallenge === "talent";
 
+  const lieuCreation = searchParams.get("lieu");
+  const needsCampagne =
+    !isTalentChallenge &&
+    (lieuCreation === "interne" || lieuCreation === "externe");
+  const [campagne, setCampagne] = useState<any>(null);
+  const [campagneChecked, setCampagneChecked] = useState(!needsCampagne);
+
+  useEffect(() => {
+    if (!needsCampagne) return;
+    try {
+      const raw = sessionStorage.getItem("ti_campagne");
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (
+        parsed?.token &&
+        parsed?.type === lieuCreation &&
+        parsed?.email &&
+        parsed?.sms
+      ) {
+        setCampagne(parsed);
+        setCampagneChecked(true);
+        return;
+      }
+    } catch {}
+    toast.error("Veuillez d'abord configurer votre campagne de diffusion.");
+    router.replace("/home-entreprise");
+  }, []);
+
   const [mainStep, setMainStep] = useState(1);
   const [subStep, setSubStep] = useState(1);
   const [formSubStep, setFormSubStep] = useState<"select" | "form">("select");
@@ -40,6 +67,11 @@ export default function CreateChallengeClient({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+
+  // À chaque changement d'étape, on repart du haut de l'écran
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [mainStep, subStep, formSubStep]);
 
   const [challenge, setChallenge] = useState<any>({
     site: "talent innovant", // Garder cette valeur exacte
@@ -60,6 +92,36 @@ export default function CreateChallengeClient({
   });
 
   const [fields, setFields] = useState<any[]>([]);
+
+  // ── Brouillon du formulaire (session seulement, lié au jeton de campagne) ──
+  const draftKey = campagne?.token ? `ti_form_draft:${campagne.token}` : null;
+  const [draftReady, setDraftReady] = useState(false);
+
+  useEffect(() => {
+    if (!draftKey) return;
+    try {
+      const raw = sessionStorage.getItem(draftKey);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(parsed) && parsed.length) setFields(parsed);
+    } catch {}
+    setDraftReady(true);
+  }, [draftKey]);
+
+  useEffect(() => {
+    if (!draftKey || !draftReady) return;
+    try {
+      // On ignore la ligne vide que le constructeur ajoute toujours en fin de liste
+      const utiles = fields.filter(
+        (f) =>
+          f?.label?.trim() || (f?.options ?? []).some((o: string) => o?.trim()),
+      );
+      if (utiles.length)
+        sessionStorage.setItem(draftKey, JSON.stringify(utiles));
+      else sessionStorage.removeItem(draftKey);
+    } catch {}
+  }, [fields, draftKey, draftReady]);
+
+  const draftCount = fields.filter((f) => f?.label?.trim()).length;
 
   // Correction ici : la condition doit matcher la valeur de l'input site
   const isInternal = challenge.site?.toLowerCase() === "talent innovant";
@@ -128,14 +190,31 @@ export default function CreateChallengeClient({
         getTypeEvaluationId(challenge.typeevaluation),
       );
       formData.append("portee_id", (challenge.portee_id ?? 1).toString());
-      formData.append("diffuser", challenge.diffuser === false ? "0" : "1");
+
+      if (needsCampagne && campagne) {
+        // Le prix n'est JAMAIS envoyé : seul le backend le calcule
+        formData.append(
+          "campagne",
+          JSON.stringify({
+            email: campagne.email,
+            sms: campagne.sms,
+            promo: campagne.promo,
+            sponsor: campagne.sponsor,
+          }),
+        );
+        formData.append("soumission_token", campagne.token);
+      }
+
+      formData.append(
+        "sms",
+        challenge.sms && challenge.diffuser !== false ? "1" : "0",
+      );
       formData.append(
         "nombrecontribution",
         (parseInt(challenge.nombrecontribution) || 1).toString(),
       );
       formData.append("details", challenge.details || "");
 
-      if (challenge.pack) formData.append("pack", challenge.pack);
       if (challenge.jury_id)
         formData.append("jury_id", challenge.jury_id.toString());
       if (challenge.lieu) formData.append("lieu", challenge.lieu);
@@ -257,6 +336,9 @@ export default function CreateChallengeClient({
 
       if (response.statut === 200 || response.status === true) {
         toast.success("Challenge publié avec succès !");
+        try {
+          sessionStorage.removeItem("ti_campagne");
+        } catch {}
         if (isTalentChallenge) {
           router.push("/communaute/meschallenges");
         } else {
@@ -280,6 +362,8 @@ export default function CreateChallengeClient({
     };
     return mapping[type] || "2";
   };
+
+  if (!campagneChecked) return null;
 
   return (
     <div className="min-h-screen bg-slate-50/50 pb-20">
@@ -370,13 +454,21 @@ export default function CreateChallengeClient({
             <>
               {formSubStep === "select" && (
                 <Step2FormSelector
+                  draftCount={draftCount}
+                  onContinue={() => setFormSubStep("form")}
                   onBack={goBackToStep1}
                   onEmpty={() => {
                     setFields([]);
                     setFormSubStep("form");
                   }}
                   onTemplate={(tplFields: any[]) => {
-                    setFields(tplFields);
+                    // Copie profonde : le modèle de la bibliothèque n'est jamais modifié
+                    setFields(
+                      tplFields.map((f) => ({
+                        ...f,
+                        options: [...(f.options ?? [])],
+                      })),
+                    );
                     setFormSubStep("form");
                   }}
                 />

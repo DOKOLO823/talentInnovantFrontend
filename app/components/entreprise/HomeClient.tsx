@@ -4,7 +4,13 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import StatCard from "./StatCard";
 import ChallengeCard from "../ChallengeCard";
-import { Plus, Loader2, ShieldCheck, PlusCircle } from "lucide-react";
+import {
+  Plus,
+  Loader2,
+  ShieldCheck,
+  PlusCircle,
+  ArrowRight,
+} from "lucide-react";
 import { apiFetch } from "@/app/lib/api";
 import apifile from "@/app/lib/apifile";
 import { useRouter } from "next/navigation";
@@ -14,6 +20,7 @@ import CreateOpportunityModal from "./CreateOpportunityModal";
 import domainesJSON from "@/domaines.json";
 import CertificationModal from "../modals/CertificationModal";
 import ChallengeTypeModal from "./modals/ChallengeTypeModal";
+import AbonnesModal from "./modals/AbonnesModal";
 
 export default function HomeClient() {
   // Chargements séparés
@@ -29,6 +36,12 @@ export default function HomeClient() {
   const [certifie, setCertifie] = useState(1);
   const [openCertifModal, setOpenCertifModal] = useState(false);
   const [soldeEntreprise, setSoldeEntreprise] = useState(0);
+
+  const [talentsCount, setTalentsCount] = useState<number | null>(null);
+  const [loadingTalents, setLoadingTalents] = useState(true);
+  const [isAbonnesOpen, setIsAbonnesOpen] = useState(false);
+
+  const [certifDemandee, setCertifDemandee] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -52,6 +65,9 @@ export default function HomeClient() {
         .then((res) => {
           if (res?.statut === 200) setStats(res.data);
           setCertifie(res?.data?.entreprise?.user?.certifie);
+          setCertifDemandee(
+            !!res?.data?.entreprise?.user?.certification_demandee_at,
+          );
           localStorage.setItem(
             "certifie",
             res?.data?.entreprise?.user?.certifie ? "1" : "0",
@@ -115,6 +131,15 @@ export default function HomeClient() {
     fetchData();
   }, []);
 
+  useEffect(() => {
+    apiFetch("/talents/count", { method: "GET" })
+      .then((res) => {
+        if (res?.statut === 200) setTalentsCount(Number(res.total));
+      })
+      .catch(() => {})
+      .finally(() => setLoadingTalents(false));
+  }, []);
+
   const displayStats = {
     challenges: stats?.challenges_total || "-",
     enCours: stats?.challenges_en_cours || "-",
@@ -148,16 +173,50 @@ export default function HomeClient() {
               </p>
             </div>
           </div>
-          <button
-            onClick={() => setOpenCertifModal(true)}
-            className="px-6 py-3 bg-orange-700 hover:bg-orange-800 text-white text-[10px] font-black uppercase tracking-widest rounded-md transition-all shadow-lg shadow-orange-700/20 whitespace-nowrap"
-          >
-            Demander la certification
-          </button>
+          {certifDemandee ? (
+            <button
+              type="button"
+              disabled
+              className="px-6 py-3 bg-slate-200 text-slate-500 text-[10px] font-black uppercase tracking-widest rounded-md cursor-not-allowed whitespace-nowrap"
+            >
+              Demande de certification envoyée
+            </button>
+          ) : (
+            <button
+              onClick={() => setOpenCertifModal(true)}
+              className="px-6 py-3 bg-orange-700 hover:bg-orange-800 text-white text-[10px] font-black uppercase tracking-widest rounded-md transition-all shadow-lg shadow-orange-700/20 whitespace-nowrap"
+            >
+              Demander la certification
+            </button>
+          )}
         </div>
       )}
 
       <h2 className="text-2xl font-bold">Tableau de bord</h2>
+
+      <div className="-mt-4 border-l-2 border-orange-700 pl-4 max-w-3xl">
+        <p className="text-sm md:text-[15px] text-gray-600 leading-relaxed">
+          TALENT INNOVANT rassemble actuellement{" "}
+          {loadingTalents ? (
+            <span className="inline-block align-middle h-4 w-10 bg-gray-200 rounded animate-pulse" />
+          ) : talentsCount !== null ? (
+            <span className="font-bold text-gray-900">
+              {talentsCount.toLocaleString("fr-FR")}
+            </span>
+          ) : null}{" "}
+          talents dynamiques, prêts à relever de nouveaux défis et à imaginer
+          des solutions innovantes pour les entreprises. Publiez votre premier
+          challenge ou lancez-en un nouveau pour mobiliser ces talents et faire
+          évoluer votre entreprise.
+        </p>
+        <button
+          type="button"
+          onClick={() => setIsModalOpenChallenge(true)}
+          className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-orange-700 underline underline-offset-4 hover:text-orange-800 transition-colors"
+        >
+          Organiser un challenge <ArrowRight size={14} />
+        </button>
+      </div>
 
       {/* SECTION STATS AVEC SKELETON */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -174,7 +233,11 @@ export default function HomeClient() {
             <StatCard label="En cours" value={displayStats.enCours} />
             <StatCard label="À venir" value={displayStats.avenir} />
             <StatCard label="Terminés" value={displayStats.termines} />
-            <StatCard label="Abonnés" value={displayStats.abonnes} />
+            <StatCard
+              label="Abonnés"
+              value={displayStats.abonnes}
+              onAction={() => setIsAbonnesOpen(true)}
+            />
             <StatCard label="Points" value={displayStats.points} />
             <StatCard label="Rang" value={displayStats.rang} />
             <StatCard
@@ -311,6 +374,7 @@ export default function HomeClient() {
       <CertificationModal
         isOpen={openCertifModal}
         onClose={() => setOpenCertifModal(false)}
+        onSuccess={() => setCertifDemandee(true)}
       />
 
       {/* Modal réutilisable appelé ici */}
@@ -318,6 +382,11 @@ export default function HomeClient() {
         isOpen={isModalOpenChallenge}
         onClose={() => setIsModalOpenChallenge(false)}
         solde={soldeEntreprise}
+      />
+
+      <AbonnesModal
+        isOpen={isAbonnesOpen}
+        onClose={() => setIsAbonnesOpen(false)}
       />
     </div>
   );

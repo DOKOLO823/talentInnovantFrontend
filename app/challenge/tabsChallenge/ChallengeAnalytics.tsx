@@ -1013,7 +1013,7 @@ export default function ChallengeAnalytics({
                 hint={
                   !data.diffusion?.email?.count &&
                   data.diffusion?.email?.estimation
-                    ? "Estimation (talents traités) : diffusion antérieure au suivi précis des envois réussis."
+                    ? ""
                     : data.diffusion?.email?.partiel
                       ? "Suivi précis disponible pour une partie de la diffusion seulement."
                       : undefined

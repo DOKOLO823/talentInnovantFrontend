@@ -17,9 +17,11 @@ import toast from "react-hot-toast";
 export default function CertificationModal({
   isOpen,
   onClose,
+  onSuccess,
 }: {
   isOpen: boolean;
   onClose: () => void;
+  onSuccess?: () => void;
 }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,6 +64,7 @@ export default function CertificationModal({
           "Demande envoyée avec succès ! Notre équipe reviendra vers vous.",
           { duration: 6000 },
         );
+        onSuccess?.();
         onClose();
       } else {
         setError(res.message || "Une erreur est survenue.");
