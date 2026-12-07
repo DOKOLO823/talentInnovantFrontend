@@ -84,7 +84,7 @@ function Section({ icon, title, desc, actif, onToggle, children }: any) {
           <p className="text-sm font-black text-slate-900 flex items-center gap-2">
             {icon} {title}
           </p>
-          <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+          <p className="text-xs text-slate-700 mt-0.5 leading-relaxed">
             {desc}
           </p>
         </div>
@@ -122,7 +122,7 @@ function RegionGrid({
           >
             <span className="block text-xs font-bold truncate">{r.nom}</span>
             <span
-              className={`block text-[11px] ${sel ? "text-orange-100" : "text-slate-400"}`}
+              className={`block text-[11px] ${sel ? "text-orange-100" : "text-slate-700"}`}
             >
               {nb(r[canal])} talent{r[canal] > 1 ? "s" : ""}
             </span>
@@ -153,14 +153,14 @@ function LotSansRegion({
     >
       <Gift
         size={16}
-        className={`mt-0.5 shrink-0 ${actif ? "text-orange-700" : "text-slate-400"}`}
+        className={`mt-0.5 shrink-0 ${actif ? "text-orange-700" : "text-slate-700"}`}
       />
       <div>
         <p className="font-bold text-slate-900">
           Lot « région non renseignée » · {nb(nombre)} talent
           {nombre > 1 ? "s" : ""}
         </p>
-        <p className="text-slate-600 mt-0.5 leading-relaxed">
+        <p className="text-slate-700 mt-0.5 leading-relaxed">
           Ces talents n'ont pas indiqué leur région.{" "}
           {offert
             ? actif
@@ -494,9 +494,11 @@ export default function CampagneConfigurator({
                 )}
                 {email.actif && email.regions.length > 0 && (
                   <p className="mt-3 text-xs text-slate-600">
-                    Talents qui seront informés par e-mail :{" "}
+                    Nombre de talents qui seront informés par e-mail :{" "}
                     <span className="font-bold text-slate-900">
-                      {nb(devis?.destinataires.email ?? 0)}
+                      {devis?.destinataires.email
+                        ? devis?.destinataires.email
+                        : "..."}
                     </span>
                     {sansRegion.email > 0 && (
                       <span className="text-slate-500">
@@ -544,9 +546,11 @@ export default function CampagneConfigurator({
 
                 {sms.actif && (sms.regions.length > 0 || smsLot) && (
                   <p className="mt-3 text-xs text-slate-600">
-                    Talents qui seront informés par SMS :{" "}
+                    Nombre de talents qui seront informés par SMS :{" "}
                     <span className="font-bold text-slate-900">
-                      {nb(devis?.destinataires.sms ?? 0)}
+                      {devis?.destinataires.sms
+                        ? devis?.destinataires.sms
+                        : "..."}
                     </span>
                     {smsLot && sansRegion.sms > 0 && (
                       <span className="text-slate-500">
@@ -591,7 +595,7 @@ export default function CampagneConfigurator({
                     <div className="min-w-0">
                       <p className="font-medium text-slate-800">{l.libelle}</p>
                       {l.detail && (
-                        <p className="text-[11px] text-slate-400">{l.detail}</p>
+                        <p className="text-[11px] text-slate-600">{l.detail}</p>
                       )}
                     </div>
                     <span className="font-bold text-slate-900 whitespace-nowrap">
@@ -626,7 +630,7 @@ export default function CampagneConfigurator({
                   </div>
                 )}
                 {devis && suffisant && (
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-slate-600 mt-1">
                     Votre solde couvre cette campagne.
                   </p>
                 )}
@@ -634,8 +638,8 @@ export default function CampagneConfigurator({
 
               <p className="text-xs text-slate-600 leading-relaxed">
                 Le prix est calculé sur l'ensemble des talents des régions
-                choisies. L'envoi est ensuite ciblé selon les domaines que vous
-                sélectionnerez dans le formulaire.
+                choisies. L'envoi est ensuite ciblé selon les domaines de votre
+                challenge que vous sélectionnerez dans le formulaire.
               </p>
             </aside>
           </div>
@@ -646,7 +650,7 @@ export default function CampagneConfigurator({
         <button
           type="button"
           onClick={onBack}
-          className="text-xs md:text-sm font-bold text-slate-500 hover:text-slate-800 transition flex items-center gap-2"
+          className="text-xs md:text-sm font-bold text-slate-600 hover:text-slate-800 transition flex items-center gap-2"
         >
           <ArrowLeft size={16} /> Retour
         </button>

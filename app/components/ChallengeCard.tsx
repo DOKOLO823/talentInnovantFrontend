@@ -242,9 +242,9 @@ export default function ChallengeCard({ challenge }: { challenge: Challenge }) {
           <div className="flex items-center gap-1">
             <Globe className="w-2.5 h-2.5" />
             {challenge?.site?.toLocaleLowerCase() == "talent innovant" ? (
-              <span>Sur Talent Innovant</span>
+              <span>Sur TALENT INNOVANT</span>
             ) : (
-              <span>Hors Talent Innovant</span>
+              <span>Hors TALENT INNOVANT</span>
             )}
           </div>
         </div>

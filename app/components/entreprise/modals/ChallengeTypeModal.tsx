@@ -55,7 +55,7 @@ export default function ChallengeTypeModal({
                   ? "Que souhaitez-vous faire ?"
                   : "Configurer votre campagne"}
               </h2>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-600">
                 {screen === "choice"
                   ? "Sélectionnez le type de challenge à créer"
                   : `Challenge ${type} : choisissez vos canaux de diffusion, le prix se calcule automatiquement.`}
@@ -89,11 +89,11 @@ export default function ChallengeTypeModal({
                     </h3>
                     <ChevronRight
                       size={20}
-                      className="text-slate-400 group-hover:text-orange-700"
+                      className="text-slate-500 group-hover:text-orange-700"
                     />
                   </div>
-                  <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                    Créez un challenge hébergé directement sur Talent Innovant
+                  <p className="text-sm text-slate-700 mt-2 leading-relaxed">
+                    Créez un challenge hébergé directement sur TALENT INNOVANT
                     avec formulaire, évaluation et résultats.
                   </p>
                 </div>
@@ -113,10 +113,10 @@ export default function ChallengeTypeModal({
                     </h3>
                     <ChevronRight
                       size={20}
-                      className="text-slate-400 group-hover:text-slate-700"
+                      className="text-slate-500 group-hover:text-slate-700"
                     />
                   </div>
-                  <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                  <p className="text-sm text-slate-700 mt-2 leading-relaxed">
                     Référencez un challenge qui se déroule sur une autre
                     plateforme avec un lien de participation.
                   </p>
