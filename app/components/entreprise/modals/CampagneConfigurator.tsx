@@ -18,7 +18,7 @@ import {
 import { apiFetch } from "@/app/lib/api";
 
 type TypeChallenge = "interne" | "externe";
-type Canal = { actif: boolean; regions: string[] };
+type Canal = { actif: boolean; regions: string[]; sans_region?: boolean };
 type RegionInfo = { nom: string; email: number; sms: number };
 type Ligne = {
   cle: string;
@@ -50,14 +50,20 @@ function buildForm(
   sms: Canal,
   promo: boolean,
   sponsor: boolean,
+  smsLot: boolean,
 ) {
   const e = effectif(email);
-  const s = effectif(sms);
+  const s =
+    sms.actif && (sms.regions.length > 0 || smsLot)
+      ? sms
+      : { actif: false, regions: [] };
+
   const fd = new FormData();
   fd.append("type", type);
   fd.append("email[actif]", e.actif ? "1" : "0");
   e.regions.forEach((r, i) => fd.append(`email[regions][${i}]`, r));
   fd.append("sms[actif]", s.actif ? "1" : "0");
+  fd.append("sms[sans_region]", s.actif && smsLot ? "1" : "0");
   s.regions.forEach((r, i) => fd.append(`sms[regions][${i}]`, r));
   fd.append("promo", promo ? "1" : "0");
   fd.append("sponsor", sponsor ? "1" : "0");
@@ -169,6 +175,44 @@ function LotSansRegion({
   );
 }
 
+function LotSmsOptionnel({
+  nombre,
+  coche,
+  onToggle,
+}: {
+  nombre: number;
+  coche: boolean;
+  onToggle: (v: boolean) => void;
+}) {
+  return (
+    <label
+      className={`mt-3 flex items-start gap-3 rounded-lg border px-3 py-2.5 text-xs cursor-pointer ${
+        coche
+          ? "border-orange-300 bg-orange-50"
+          : "border-dashed border-slate-300 bg-slate-50"
+      }`}
+    >
+      <input
+        type="checkbox"
+        checked={coche}
+        disabled={false}
+        onChange={(e) => onToggle(e.target.checked)}
+        className="mt-0.5 w-4 h-4 accent-orange-700 shrink-0"
+      />
+      <div>
+        <p className="font-bold text-slate-900">
+          Inclure le lot « région non renseignée » · {nb(nombre)} talent
+          {nombre > 1 ? "s" : ""}
+        </p>
+        <p className="text-slate-600 mt-0.5 leading-relaxed">
+          Ces talents n'ont pas indiqué leur région. Pour les SMS, ce lot est
+          payant, au même tarif que les autres destinataires.
+        </p>
+      </div>
+    </label>
+  );
+}
+
 function RechargeModal({
   open,
   onClose,
@@ -272,6 +316,8 @@ export default function CampagneConfigurator({
   const [showRecharge, setShowRecharge] = useState(false);
   const seq = useRef(0);
 
+  const [smsLot, setSmsLot] = useState(false);
+
   // Options : compteurs par région, lot sans région, solde (indépendant de toute sélection)
   useEffect(() => {
     apiFetch("/challenges/campagne/options", { method: "GET" })
@@ -296,7 +342,14 @@ export default function CampagneConfigurator({
     const t = setTimeout(() => {
       apiFetch("/challenges/campagne/devis", {
         method: "POST",
-        body: buildForm(type, email, sms, promo, sponsor && sponsorDispo),
+        body: buildForm(
+          type,
+          email,
+          sms,
+          promo,
+          sponsor && sponsorDispo,
+          smsLot,
+        ),
       })
         .then((res) => {
           if (id !== seq.current) return;
@@ -311,7 +364,7 @@ export default function CampagneConfigurator({
         });
     }, 250);
     return () => clearTimeout(t);
-  }, [type, email, sms, promo, sponsor, sponsorDispo]);
+  }, [type, email, sms, promo, sponsor, sponsorDispo, smsLot]);
 
   const ordonner = (liste: string[]) =>
     regions.map((r) => r.nom).filter((n) => liste.includes(n));
@@ -334,6 +387,7 @@ export default function CampagneConfigurator({
 
   // ── SMS ──
   const toggleSms = (on: boolean) => {
+    setSmsLot(false);
     if (on) {
       setSms({ actif: true, regions: [...email.regions] }); // présélection = régions e-mail
     } else {
@@ -376,7 +430,11 @@ export default function CampagneConfigurator({
         JSON.stringify({
           type,
           email: effectif(email),
-          sms: effectif(sms),
+          sms: {
+            actif: sms.actif && (sms.regions.length > 0 || smsLot),
+            regions: sms.regions,
+            sans_region: sms.actif && smsLot,
+          },
           promo,
           sponsor: sponsor && sponsorDispo,
           token,
@@ -419,11 +477,15 @@ export default function CampagneConfigurator({
                     onToggle={toggleRegionEmail}
                   />
                 )}
-                <LotSansRegion
-                  nombre={sansRegion.email}
-                  actif={email.actif && email.regions.length > 0}
-                  offert={offert}
-                />
+
+                {email.actif && (
+                  <LotSansRegion
+                    nombre={sansRegion.email}
+                    actif={email.actif && email.regions.length > 0}
+                    offert={offert}
+                  />
+                )}
+
                 {email.actif && email.regions.length === 0 && (
                   <p className="mt-2 text-xs text-orange-700 font-medium">
                     Sélectionnez au moins une région, sinon cette diffusion ne
@@ -452,7 +514,7 @@ export default function CampagneConfigurator({
                   <MessageSquareText size={16} className="text-orange-700" />
                 }
                 title="Diffusion par SMS"
-                desc="Uniquement les talents ayant un numéro de téléphone valide. Choisissez les régions indépendamment des e-mails."
+                desc="Uniquement les talents ayant un numéro de téléphone valide. Choisissez les régions indépendamment des e-mails. Les SMS sont toujours payants."
                 actif={sms.actif}
                 onToggle={toggleSms}
               >
@@ -464,28 +526,32 @@ export default function CampagneConfigurator({
                     onToggle={toggleRegionSms}
                   />
                 )}
-                <LotSansRegion
-                  nombre={sansRegion.sms}
-                  actif={sms.actif && sms.regions.length > 0}
-                  offert={offert}
-                />
-                {sms.actif && sms.regions.length === 0 && (
+
+                {sms.actif && (
+                  <LotSmsOptionnel
+                    nombre={sansRegion.sms}
+                    coche={smsLot}
+                    onToggle={setSmsLot}
+                  />
+                )}
+
+                {sms.actif && sms.regions.length === 0 && !smsLot && (
                   <p className="mt-2 text-xs text-orange-700 font-medium">
-                    Sélectionnez au moins une région, sinon cette diffusion ne
-                    sera pas activée.
+                    Cochez l'option ci-dessus pour inclure le lot des talents
+                    n'ayant pas renseigné leur région.
                   </p>
                 )}
-                {sms.actif && sms.regions.length > 0 && (
+
+                {sms.actif && (sms.regions.length > 0 || smsLot) && (
                   <p className="mt-3 text-xs text-slate-600">
                     Talents qui seront informés par SMS :{" "}
                     <span className="font-bold text-slate-900">
                       {nb(devis?.destinataires.sms ?? 0)}
                     </span>
-                    {sansRegion.sms > 0 && (
+                    {smsLot && sansRegion.sms > 0 && (
                       <span className="text-slate-500">
                         {" "}
-                        (dont {nb(sansRegion.sms)} sans région
-                        {offert ? ", offerts" : ""})
+                        (dont {nb(sansRegion.sms)} sans région)
                       </span>
                     )}
                   </p>

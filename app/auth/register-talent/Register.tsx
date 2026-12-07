@@ -34,6 +34,8 @@ export default function Register() {
 
   const [showPassword, setShowPassword] = useState(false); // masqué par défaut, partagé par les 2 champs
 
+  const scrollHaut = () => window.scrollTo({ top: 0, behavior: "smooth" });
+
   const [authCtx, setAuthCtx] = useState<AuthContext>({});
   useEffect(() => {
     setAuthCtx(readAuthContext(window.location.search));
@@ -137,7 +139,10 @@ export default function Register() {
   };
 
   const goNext = () => {
-    if (step === 1 && validateStep1()) setStep(2);
+    if (step === 1) {
+      if (validateStep1()) setStep(2);
+      else scrollHaut();
+    }
   };
 
   const goBack = () => {
@@ -146,7 +151,10 @@ export default function Register() {
   };
 
   const handleSubmit = async () => {
-    if (!validateStep2()) return;
+    if (!validateStep2()) {
+      scrollHaut();
+      return;
+    }
 
     setLoading(true);
     setErrorMessage("");
@@ -224,9 +232,14 @@ export default function Register() {
           response.message || "Une erreur est survenue. Veuillez réessayer.",
         );
       }
+
+      if (response.statut !== 200) scrollHaut();
+
       setLoading(false);
     } catch (error: any) {
       setLoading(false);
+      setErrorMessage("Erreur réseau. Vérifiez votre connexion et réessayez.");
+      scrollHaut();
 
       // Gestion des erreurs en fonction du statut
     }

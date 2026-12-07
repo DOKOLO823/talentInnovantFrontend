@@ -5,14 +5,16 @@ import BackButton from "@/app/components/BackButton";
 import { apiFetch } from "@/app/lib/api";
 import { useRouter } from "next/navigation";
 import toast, { Toaster } from "react-hot-toast";
-import { Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import domaines from "@/domaines.json"; // Importation de ta liste de domaines
 
 export default function RegisterEntreprise() {
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const scrollHaut = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
   const [form, setForm] = useState({
     nom: "",
@@ -73,6 +75,7 @@ export default function RegisterEntreprise() {
 
   const goNext = () => {
     if (validateStep1()) setStep(2);
+    else scrollHaut();
   };
 
   const goBack = () => setStep(1);
@@ -80,7 +83,10 @@ export default function RegisterEntreprise() {
   /* ---------------- INTEGRATION API ---------------- */
 
   const handleSubmit = async () => {
-    if (!validateStep2()) return;
+    if (!validateStep2()) {
+      scrollHaut();
+      return;
+    }
 
     setLoading(true);
     setErrorMessage("");
@@ -117,12 +123,17 @@ export default function RegisterEntreprise() {
         }
         setErrors(backendErrors);
         toast.error(response.message || "Erreur de validation");
+        setErrorMessage(response.message || "Erreur de validation");
+        scrollHaut();
       } else {
         setErrorMessage(response.message || "Une erreur est survenue");
         toast.error("Erreur lors de l'inscription");
+        scrollHaut();
       }
     } catch (error: any) {
       toast.error("Erreur réseau");
+      setErrorMessage("Erreur réseau. Vérifiez votre connexion et réessayez.");
+      scrollHaut();
     } finally {
       setLoading(false);
     }
@@ -153,6 +164,12 @@ export default function RegisterEntreprise() {
             Créez le profil de votre entreprise
           </p>
 
+          {errorMessage && (
+            <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+              <p className="text-red-600 text-sm text-center">{errorMessage}</p>
+            </div>
+          )}
+
           <AnimatePresence mode="wait">
             {step === 1 && (
               <motion.div
@@ -182,6 +199,8 @@ export default function RegisterEntreprise() {
                   value={form.password}
                   onChange={(v: any) => handleChange("password", v)}
                   error={errors.password}
+                  showPassword={showPassword}
+                  setShowPassword={setShowPassword}
                 />
                 <Input
                   label="Confirmer mot de passe"
@@ -189,6 +208,8 @@ export default function RegisterEntreprise() {
                   value={form.confirm}
                   onChange={(v: any) => handleChange("confirm", v)}
                   error={errors.confirm}
+                  showPassword={showPassword}
+                  setShowPassword={setShowPassword}
                 />
 
                 {/* SELECT DOMAINE */}
@@ -315,18 +336,49 @@ export default function RegisterEntreprise() {
   );
 }
 
-function Input({ label, value, onChange, type = "text", error }: any) {
+function Input({
+  label,
+  value,
+  onChange,
+  type = "text",
+  error,
+  showPassword,
+  setShowPassword,
+}: any) {
+  const isPassword = type === "password";
+
   return (
     <div>
       <label className="block text-sm font-medium text-gray-700">{label}</label>
-      <input
-        type={type}
-        className={`w-full mt-1 p-3 border rounded-lg focus:ring-2 focus:ring-orange-700 outline-none transition-all ${
-          error ? "border-red-500" : "border-gray-300"
-        }`}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
+
+      <div className={isPassword ? "relative" : ""}>
+        <input
+          type={isPassword && showPassword ? "text" : type}
+          className={`w-full mt-1 p-3 ${
+            isPassword ? "pr-12" : ""
+          } border rounded-lg focus:ring-2 focus:ring-orange-700 outline-none transition-all ${
+            error ? "border-red-500" : "border-gray-300"
+          }`}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setShowPassword((prev: boolean) => !prev)}
+            aria-label={
+              showPassword
+                ? "Masquer les mots de passe"
+                : "Afficher les mots de passe"
+            }
+            className="absolute right-4 top-1/2 -translate-y-1/2 mt-0.5 text-gray-400 hover:text-gray-700 transition-colors"
+          >
+            {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+          </button>
+        )}
+      </div>
+
       {error && (
         <span className="text-red-500 text-xs mt-1 block">{error}</span>
       )}

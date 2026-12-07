@@ -31,6 +31,7 @@ export default function TabChallenges({ id, isOwner }: any) {
             user_id: c.user_id,
             title: c.titre,
             description: c.description,
+            views: c.nombrevues || 0,
             image: c.photo
               ? `${apifile}/${c.photo}`
               : "../assets/images/innov.jpg",
@@ -53,6 +54,8 @@ export default function TabChallenges({ id, isOwner }: any) {
               : "/assets/images/ppe.png",
             entrepriseId: c.user?.id || c.user_id,
             portee: c["portee"]?.portee,
+            sponsorise: c.sponsorise,
+            delai: c.delai ?? null,
           };
         });
 
@@ -81,7 +84,7 @@ export default function TabChallenges({ id, isOwner }: any) {
         </h2>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6">
         {challenges.length === 0 ? (
           <p className="text-gray-500 italic">Aucun challenge disponible.</p>
         ) : (

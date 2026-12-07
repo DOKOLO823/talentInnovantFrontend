@@ -119,6 +119,7 @@ export default function HomeClient() {
                   entrepriseNom: "Votre Entreprise",
                   entrepriseLogo: apifile + "/" + authData?.user?.pp || null,
                   entrepriseId: userId,
+                  sponsorise: c.sponsorise,
                 };
               },
             );
@@ -196,7 +197,8 @@ export default function HomeClient() {
 
       <div className="-mt-4 border-l-2 border-orange-700 pl-4 max-w-3xl">
         <p className="text-sm md:text-[15px] text-gray-600 leading-relaxed">
-          TALENT INNOVANT rassemble actuellement{" "}
+          <span className="font-bold text-orange-700">talentinnovant.com</span>{" "}
+          rassemble actuellement{" "}
           {loadingTalents ? (
             <span className="inline-block align-middle h-4 w-10 bg-gray-200 rounded animate-pulse" />
           ) : talentsCount !== null ? (
@@ -204,8 +206,8 @@ export default function HomeClient() {
               {talentsCount.toLocaleString("fr-FR")}
             </span>
           ) : null}{" "}
-          talents dynamiques, prêts à relever de nouveaux défis et à imaginer
-          des solutions innovantes pour les entreprises. Publiez votre premier
+          talents dynamiques, prêts à relever vos nouveaux défis et à imaginer
+          des solutions innovantes pour votre entreprise. Publiez votre premier
           challenge ou lancez-en un nouveau pour mobiliser ces talents et faire
           évoluer votre entreprise.
         </p>
