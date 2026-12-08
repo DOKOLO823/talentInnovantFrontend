@@ -242,49 +242,12 @@ export default function TopTalentsRow({
                       key={t.user_id ?? t.id}
                       className="w-48 shrink-0 rounded-2xl border border-slate-200 bg-white p-3 text-center transition hover:shadow-md"
                     >
-                      {isEntreprise ? (
-                        <Link
-                          href={`/profil-talent/${t.user_id}`}
-                          className="block"
-                        >
-                          {entete}
-                        </Link>
-                      ) : (
-                        <>
-                          <Link
-                            href={`/profil-talent/${t.user_id}`}
-                            className="relative mx-auto inline-block"
-                          >
-                            <Avatar
-                              pp={t.user?.pp}
-                              name={t.nom}
-                              size={56}
-                              className="border-2 border-white shadow-md"
-                            />
-                            {Icon && (
-                              <span className="absolute -bottom-1 -right-1 rounded-full border border-slate-100 bg-white p-1 shadow">
-                                <Icon className="h-3.5 w-3.5 text-orange-600" />
-                              </span>
-                            )}
-                          </Link>
-                          <div className="mt-2 space-y-0.5">
-                            <ExpandableText
-                              lines={1}
-                              className="text-sm font-bold text-slate-900"
-                            >
-                              {nomComplet}
-                            </ExpandableText>
-                            <ExpandableText
-                              lines={1}
-                              className="text-xs text-slate-500"
-                            >
-                              {aProfession
-                                ? t.profession
-                                : domaine || "Innovateur"}
-                            </ExpandableText>
-                          </div>
-                        </>
-                      )}
+                      <Link
+                        href={`/profil-talent/${t.user_id}`}
+                        className="block"
+                      >
+                        {entete}
+                      </Link>
 
                       {/* Infos clés : compétences, sinon domaine. Les cartes gardent la même hauteur. */}
                       {/* Domaine : toujours orange. Compétences : bulles orange. Profession : toujours grise (plus haut). */}
