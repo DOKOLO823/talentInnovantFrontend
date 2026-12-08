@@ -144,7 +144,10 @@ export default function Sidebar({ open, setOpen }: SidebarProps) {
           {menu
             .filter((m) => m.href !== "/home-entreprise/Informer" || isAdmin)
             .map((m) => {
-              const isActive = pathname === m.href;
+              const isActive =
+                pathname === m.href ||
+                (m.href !== "/home-entreprise" &&
+                  pathname.startsWith(m.href + "/"));
 
               return (
                 <Link

@@ -19,6 +19,7 @@ import { Toaster } from "react-hot-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import CollabProfileAction from "./CollabProfileAction";
 import { ProfileCommunsRow } from "@/app/collaborateurs/components/CommonRows";
+import { ContactModal } from "@/app/components/entreprise/TalentContact";
 
 // Onglets du profil : identifiant -> libellé affiché
 const TABS: Record<string, string> = {
@@ -368,59 +369,15 @@ export default function ProfileClient() {
       {/* MODAL CONTACT */}
       <AnimatePresence>
         {showContactModal && (
-          <div className="fixed inset-0 z-[700] flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setShowContactModal(false)}
-              className="absolute inset-0 bg-black/60 backdrop-blur-md"
-            />
-            <motion.div
-              initial={{ scale: 0.9, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
-              className="relative bg-white rounded-3xl p-8 w-full max-w-sm shadow-2xl text-center"
-            >
-              <button
-                onClick={() => setShowContactModal(false)}
-                className="absolute top-4 right-4 p-2 text-gray-400 hover:text-black transition-colors"
-              >
-                <X />
-              </button>
-
-              <div className="mb-6">
-                <div className="w-20 h-20 mx-auto rounded-full overflow-hidden border-2 border-orange-100 mb-4">
-                  <img
-                    src={userData.avatar}
-                    alt=""
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <h3 className="text-xl font-bold line-clamp-1">
-                  Contacter {userData.name}
-                </h3>
-                <p className="text-gray-500 text-sm line-clamp-1">
-                  {userData.profession}
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                <a
-                  href={`mailto:${userData.email}`}
-                  className="flex items-center justify-center gap-3 w-full py-4 bg-orange-50 text-orange-700 rounded-2xl font-bold hover:bg-orange-100 transition-all border border-orange-100"
-                >
-                  <Mail size={20} /> {userData.email}
-                </a>
-                <a
-                  href={`tel:${userData.telephone}`}
-                  className="flex items-center justify-center gap-3 w-full py-4 bg-gray-50 text-gray-700 rounded-2xl font-bold hover:bg-gray-100 transition-all border border-gray-100"
-                >
-                  <Phone size={20} /> {userData.telephone || ""}
-                </a>
-              </div>
-            </motion.div>
-          </div>
+          <ContactModal
+            talent={{
+              id: userData.id,
+              name: userData.name,
+              profession: userData.profession,
+              avatar: userData.avatar,
+            }}
+            onClose={() => setShowContactModal(false)}
+          />
         )}
       </AnimatePresence>
     </div>

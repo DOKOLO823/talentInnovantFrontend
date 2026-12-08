@@ -3,12 +3,14 @@
 // « Talents récemment actifs » : dropdown replié, chargé à la première ouverture.
 // Modal explicatif une seule fois PAR UTILISATEUR et par navigateur (clé localStorage liée à l'id).
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   CalendarCheck,
   ChevronDown,
   Crown,
+  Lock,
+  Mail,
   Medal,
   MessageCircle,
   Rocket,
@@ -28,6 +30,9 @@ import apifile from "@/app/lib/apifile";
 import CollabAction, {
   type CollabEtat,
 } from "@/app/collaborateurs/components/CollabAction";
+import useDroitContact from "@/app/lib/useDroitContact";
+import CompetencesRow, { parseCompetences } from "./common/CompetencesRow";
+import { ContactModal } from "@/app/components/entreprise/TalentContact";
 
 type Etats = {
   actives: number[];
@@ -56,9 +61,13 @@ const CRITERES = [
 const infoKey = (userId?: number | string | null) =>
   userId ? `ti_talents_actifs_info_v1_${userId}` : null;
 
-export default function TopTalentsRow() {
+export default function TopTalentsRow({
+  defaultOpen = false,
+}: {
+  defaultOpen?: boolean;
+}) {
   const { user } = useAuth();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [infoOpen, setInfoOpen] = useState(false);
   const [talents, setTalents] = useState<any[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -66,6 +75,9 @@ export default function TopTalentsRow() {
 
   const canCollab = user?.statut === "talent"; // les entreprises ne collaborent pas : aucune action
   const [etats, setEtats] = useState<Etats | null>(null);
+
+  const [contactTalent, setContactTalent] = useState<any>(null);
+  const droit = useDroitContact(user?.statut === "entreprise");
 
   const loadEtats = async (list: any[]) => {
     const ids = list.map((t) => t.user_id).filter(Boolean);
@@ -111,6 +123,12 @@ export default function TopTalentsRow() {
     }
   };
 
+  const isEntreprise = user?.statut === "entreprise";
+
+  useEffect(() => {
+    if (defaultOpen && user && talents === null && !loading) load();
+  }, [defaultOpen, user?.id]);
+
   const toggle = () => {
     const next = !open;
     setOpen(next);
@@ -119,7 +137,7 @@ export default function TopTalentsRow() {
     if (talents === null && !loading) load();
 
     const key = infoKey(user?.id);
-    if (key) {
+    if (key && canCollab) {
       try {
         if (!localStorage.getItem(key)) {
           localStorage.setItem(key, "1");
@@ -173,19 +191,21 @@ export default function TopTalentsRow() {
             </p>
           ) : (
             talents && (
-              <div className="-mx-4 flex gap-3 overflow-x-auto px-4 scrollbar-hide">
+              <div className="-mx-4 flex items-stretch gap-3 overflow-x-auto px-4 scrollbar-hide">
                 {talents.map((t, i) => {
                   const Icon =
                     i === 0 ? Crown : i === 1 ? Medal : i === 2 ? Star : null;
-                  return (
-                    <div
-                      key={t.user_id ?? t.id}
-                      className="w-48 shrink-0 rounded-2xl border border-slate-200 bg-white p-3 text-center transition hover:shadow-md"
-                    >
-                      <Link
-                        href={`/profil-talent/${t.user_id}`}
-                        className="relative mx-auto inline-block"
-                      >
+                  const nomComplet = `${t.nom ?? ""} ${t.prenom ?? ""}`.trim();
+                  const domaine = t.domaine_nom ?? t.user?.domaine?.nom ?? null;
+                  const competences = parseCompetences(
+                    t.competence ?? t.competences,
+                  );
+                  const aProfession = !!t.profession?.trim();
+                  const bloque = !!droit && !droit.autorise;
+
+                  const entete = (
+                    <>
+                      <span className="relative mx-auto inline-block">
                         <Avatar
                           pp={t.user?.pp}
                           name={t.nom}
@@ -197,22 +217,90 @@ export default function TopTalentsRow() {
                             <Icon className="h-3.5 w-3.5 text-orange-600" />
                           </span>
                         )}
-                      </Link>
-
+                      </span>
                       <div className="mt-2 space-y-0.5">
                         <ExpandableText
                           lines={1}
                           className="text-sm font-bold text-slate-900"
                         >
-                          {`${t.nom ?? ""} ${t.prenom ?? ""}`.trim()}
+                          {nomComplet}
                         </ExpandableText>
-                        <ExpandableText
-                          lines={1}
-                          className="text-xs text-slate-500"
-                        >
-                          {t.profession || "Innovateur"}
-                        </ExpandableText>
+                        {(aProfession || !domaine) && (
+                          <ExpandableText
+                            lines={2}
+                            className="text-xs text-slate-500"
+                          >
+                            {aProfession ? t.profession : "Innovateur"}
+                          </ExpandableText>
+                        )}
                       </div>
+                    </>
+                  );
+
+                  return (
+                    <div
+                      key={t.user_id ?? t.id}
+                      className="w-48 shrink-0 rounded-2xl border border-slate-200 bg-white p-3 text-center transition hover:shadow-md"
+                    >
+                      {isEntreprise ? (
+                        <Link
+                          href={`/profil-talent/${t.user_id}`}
+                          className="block"
+                        >
+                          {entete}
+                        </Link>
+                      ) : (
+                        <>
+                          <Link
+                            href={`/profil-talent/${t.user_id}`}
+                            className="relative mx-auto inline-block"
+                          >
+                            <Avatar
+                              pp={t.user?.pp}
+                              name={t.nom}
+                              size={56}
+                              className="border-2 border-white shadow-md"
+                            />
+                            {Icon && (
+                              <span className="absolute -bottom-1 -right-1 rounded-full border border-slate-100 bg-white p-1 shadow">
+                                <Icon className="h-3.5 w-3.5 text-orange-600" />
+                              </span>
+                            )}
+                          </Link>
+                          <div className="mt-2 space-y-0.5">
+                            <ExpandableText
+                              lines={1}
+                              className="text-sm font-bold text-slate-900"
+                            >
+                              {nomComplet}
+                            </ExpandableText>
+                            <ExpandableText
+                              lines={1}
+                              className="text-xs text-slate-500"
+                            >
+                              {aProfession
+                                ? t.profession
+                                : domaine || "Innovateur"}
+                            </ExpandableText>
+                          </div>
+                        </>
+                      )}
+
+                      {/* Infos clés : compétences, sinon domaine. Les cartes gardent la même hauteur. */}
+                      {/* Domaine : toujours orange. Compétences : bulles orange. Profession : toujours grise (plus haut). */}
+                      {domaine && (
+                        <ExpandableText
+                          lines={2}
+                          className="mt-1 text-[11px] font-semibold text-orange-700"
+                        >
+                          {domaine}
+                        </ExpandableText>
+                      )}
+                      {competences.length > 0 ? (
+                        <CompetencesRow items={competences} />
+                      ) : (
+                        !domaine && <div className="mt-2 h-6" />
+                      )}
 
                       <div className="mt-2 flex flex-wrap items-center justify-center gap-1">
                         {t.nombre_projets > 0 && (
@@ -265,6 +353,24 @@ export default function TopTalentsRow() {
                           )}
                         </div>
                       )}
+
+                      {isEntreprise && (
+                        <button
+                          onClick={() => setContactTalent(t)}
+                          className={`mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-semibold transition ${
+                            bloque
+                              ? "border border-gray-200 bg-gray-100 text-gray-500 hover:bg-gray-200"
+                              : "bg-orange-700 text-white hover:bg-orange-800"
+                          }`}
+                        >
+                          {bloque ? (
+                            <Lock className="h-3.5 w-3.5" />
+                          ) : (
+                            <Mail className="h-3.5 w-3.5" />
+                          )}
+                          Contacter
+                        </button>
+                      )}
                     </div>
                   );
                 })}
@@ -283,6 +389,9 @@ export default function TopTalentsRow() {
       >
         <div className="p-5">
           <p className="text-sm leading-relaxed text-slate-600">
+            Les entreprises voient les talents récemment actifs et peuvent les
+            contacter pour collaborer.
+            <br />
             Les talents récemment actifs sont sélectionnés selon leur activité
             récente sur TALENT INNOVANT. Vous êtes valorisé notamment lorsque
             vous :
@@ -311,6 +420,20 @@ export default function TopTalentsRow() {
           </button>
         </div>
       </ModalShell>
+
+      {contactTalent && (
+        <ContactModal
+          talent={{
+            id: contactTalent.user_id,
+            name: `${contactTalent.nom ?? ""} ${contactTalent.prenom ?? ""}`.trim(),
+            profession: contactTalent.profession,
+            avatar: contactTalent.user?.pp
+              ? `${apifile}/${contactTalent.user.pp}`
+              : "/assets/images/pp2.png",
+          }}
+          onClose={() => setContactTalent(null)}
+        />
+      )}
     </section>
   );
 }
