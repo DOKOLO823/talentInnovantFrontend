@@ -2,19 +2,31 @@
 
 // « Entreprises à l'honneur » : dropdown replié, chargé à la première ouverture.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Building2, CheckCircle2, ChevronDown } from "lucide-react";
 import apifile from "@/app/lib/apifile";
 import { apiFetch } from "@/app/lib/api";
 import ExpandableText from "./common/ExpandableText";
 import { CardRowSkeleton } from "./common/Skeletons";
+import { useAuth } from "@/app/context/AuthContext";
+import useAbonnements from "@/app/lib/useAbonnements";
+import BoutonAbonnement from "@/app/components/entreprise/BoutonAbonnement";
 
-export default function TopEntreprisesRow() {
-  const [open, setOpen] = useState(false);
+export default function TopEntreprisesRow({
+  defaultOpen = false,
+}: {
+  defaultOpen?: boolean;
+}) {
+  const { user } = useAuth();
+  const [open, setOpen] = useState(defaultOpen);
   const [entreprises, setEntreprises] = useState<any[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+
+  const { abonnes, pending, toggle } = useAbonnements(
+    (entreprises ?? []).map((e) => e.id),
+  );
 
   const load = async () => {
     setLoading(true);
@@ -32,16 +44,20 @@ export default function TopEntreprisesRow() {
     }
   };
 
-  const toggle = () => {
-    const next = !open;
-    setOpen(next);
-    if (next && entreprises === null && !loading) load();
-  };
+  useEffect(() => {
+    if (defaultOpen && entreprises === null && !loading) load();
+  }, [defaultOpen]);
+
+  // const toggle = () => {
+  //   const next = !open;
+  //   setOpen(next);
+  //   if (next && entreprises === null && !loading) load();
+  // };
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
       <button
-        onClick={toggle}
+        // onClick={toggle}
         aria-expanded={open}
         className="flex w-full items-center justify-between gap-2 p-4 text-left"
       >
@@ -58,6 +74,14 @@ export default function TopEntreprisesRow() {
 
       {open && (
         <div className="px-4 pb-4">
+          {user?.statut === "entreprise" && (
+            <p className="mb-3 text-sm leading-relaxed text-slate-600">
+              Les talents voient les entreprises à l'honneur et peuvent les
+              suivre. Elles sont mises en avant selon les challenges qu'elles
+              ont publiés récemment sur TALENT INNOVANT.
+            </p>
+          )}
+
           {loading && <CardRowSkeleton />}
 
           {error ? (
@@ -132,12 +156,15 @@ export default function TopEntreprisesRow() {
                       </p>
                     )}
 
-                    <Link
-                      href={`/profil-entreprise/${e.user_id}`}
-                      className="mt-3 block rounded-xl bg-orange-700 py-1.5 text-xs font-semibold text-white transition hover:bg-orange-800"
-                    >
-                      Voir l'entreprise
-                    </Link>
+                    <div className="mt-3 flex">
+                      <BoutonAbonnement
+                        compact
+                        e={e}
+                        abonne={abonnes.has(e.id)}
+                        pending={pending.has(e.id)}
+                        onToggle={toggle}
+                      />
+                    </div>
                   </div>
                 ))}
               </div>

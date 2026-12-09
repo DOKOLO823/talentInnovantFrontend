@@ -24,7 +24,7 @@ export default async function Page() {
 
   return (
     <main className="p-4 sm:p-8 bg-gray-50/30 min-h-screen">
-      <EntreprisesClient allEntreprises={entreprises} />
+      <EntreprisesClient />
     </main>
   );
 }
