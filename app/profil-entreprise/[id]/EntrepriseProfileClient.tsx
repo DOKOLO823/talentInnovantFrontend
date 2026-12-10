@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import BackButton from "@/app/components/BackButton";
@@ -9,12 +9,19 @@ import toast, { Toaster } from "react-hot-toast";
 
 import TabAbout from "./TabAbout";
 import TabChallenges from "./TabChallenges";
-import TabOpportunites from "./TabOpportunites";
 import apifile from "@/app/lib/apifile";
 import { CheckCircle2 } from "lucide-react";
 import LoginRequiredCard from "@/app/components/cards/LoginRequiredCard";
-import path from "path/win32";
 import TabAnnonces from "./TabAnnonces";
+import FullImageModal from "@/app/profil-talent/[id]/FullImageModal";
+import TabPerformances from "./TabPerformances";
+
+const TABS: Record<string, string> = {
+  about: "À propos",
+  performances: "Performances",
+  challenges: "Challenges",
+  annonces: "Annonces",
+};
 
 export default function EntrepriseProfileClient({ id }: { id: string }) {
   const [activeTab, setActiveTab] = useState("about");
@@ -22,6 +29,26 @@ export default function EntrepriseProfileClient({ id }: { id: string }) {
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [isToggling, setIsToggling] = useState(false);
+  const [showPP, setShowPP] = useState(false);
+  const [showCover, setShowCover] = useState(false);
+  const tabsRef = useRef<HTMLDivElement>(null);
+
+  // Onglet à peine visible : on le centre horizontalement, puis on remonte la barre d'onglets en vue
+  const handleTabChange = (tab: string, el: HTMLElement) => {
+    setActiveTab(tab);
+    el.scrollIntoView({
+      behavior: "smooth",
+      inline: "center",
+      block: "nearest",
+    });
+    setTimeout(() => {
+      if (tabsRef.current) {
+        const y =
+          tabsRef.current.getBoundingClientRect().top + window.pageYOffset - 10;
+        window.scrollTo({ top: y, behavior: "smooth" });
+      }
+    }, 100);
+  };
 
   useEffect(() => {
     // 1. On récupère l'utilisateur
@@ -164,7 +191,10 @@ export default function EntrepriseProfileClient({ id }: { id: string }) {
       <Toaster />
       <BackButton m={16} />
 
-      <div className="w-full h-56 md:h-72 relative mt-2">
+      <div
+        onClick={() => setShowCover(true)}
+        className="w-full h-56 md:h-72 relative cursor-pointer mt-2"
+      >
         <Image
           src={
             entreprise?.user?.pc
@@ -179,7 +209,10 @@ export default function EntrepriseProfileClient({ id }: { id: string }) {
 
       <div className="px-4 md:px-8 -mt-20 relative max-w-5xl mx-auto">
         <div className="flex flex-col items-center md:items-start gap-4">
-          <div className="w-36 h-36 md:w-40 md:h-40 rounded-full border-4 border-white overflow-hidden shadow-xl bg-white">
+          <div
+            onClick={() => setShowPP(true)}
+            className="w-36 h-36 md:w-40 md:h-40 rounded-full border-4 border-white overflow-hidden shadow-xl cursor-pointer bg-white"
+          >
             <img
               src={
                 entreprise?.user?.pp
@@ -247,34 +280,59 @@ export default function EntrepriseProfileClient({ id }: { id: string }) {
         </div>
       </div>
 
-      <div className="px-4 md:px-8 mt-6 border-b flex gap-6 bg-white sticky top-0 z-30 pt-4 overflow-x-auto whitespace-nowrap scrollbar-hide max-w-5xl mx-auto">
-        {["about", "challenges", "annonces"].map(
-          (
-            t, // Ajout de "annonces"
-          ) => (
-            <button
-              key={t}
-              onClick={() => setActiveTab(t)}
-              className={`pb-3 border-b-2 shrink-0 capitalize ${
-                activeTab === t
-                  ? "border-orange-700 text-orange-700 font-semibold"
-                  : "border-transparent text-gray-600"
-              }`}
-            >
-              {t === "about"
-                ? "À propos"
-                : t === "challenges"
-                  ? "Challenges"
-                  : "Annonces"}
-            </button>
-          ),
-        )}
+      {showPP && (
+        <FullImageModal
+          src={
+            entreprise?.user?.pp
+              ? apifile + "/" + entreprise.user.pp
+              : "/assets/images/ppe.png"
+          }
+          onClose={() => setShowPP(false)}
+        />
+      )}
+      {showCover && (
+        <FullImageModal
+          src={
+            entreprise?.user?.pc
+              ? apifile + "/" + entreprise.user.pc
+              : "/assets/images/pc2.jpeg"
+          }
+          onClose={() => setShowCover(false)}
+        />
+      )}
+
+      <div
+        ref={tabsRef}
+        className="px-4 md:px-8 mt-6 border-b flex gap-6 bg-white sticky top-0 z-30 pt-4 overflow-x-auto whitespace-nowrap scrollbar-hide max-w-5xl mx-auto"
+      >
+        {Object.keys(TABS).map((t) => (
+          <button
+            key={t}
+            onClick={(e) => handleTabChange(t, e.currentTarget)}
+            className={`pb-3 border-b-2 shrink-0 ${
+              activeTab === t
+                ? "border-orange-700 text-orange-700 font-semibold"
+                : "border-transparent text-gray-600"
+            }`}
+          >
+            {TABS[t]}
+          </button>
+        ))}
       </div>
 
       <div className="px-4 md:px-8 mt-6 pb-14 max-w-5xl mx-auto">
         {activeTab === "about" && (
           <TabAbout entreprise={entreprise} total={total} />
         )}
+
+        {activeTab === "performances" && (
+          <TabPerformances
+            userId={data.entreprise.user_id}
+            nom={entreprise?.nom}
+            isOwner={isOwner}
+          />
+        )}
+
         {activeTab === "challenges" && (
           <TabChallenges id={id} isOwner={isOwner} />
         )}

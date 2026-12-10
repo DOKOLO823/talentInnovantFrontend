@@ -47,8 +47,13 @@ export default function ProfileClient() {
   const [showContactModal, setShowContactModal] = useState(false);
 
   // scroller legerement vers le bas lors du clique sur un tab
-  const handleTabChange = (tab: string) => {
+  const handleTabChange = (tab: string, el?: HTMLElement) => {
     setActiveTab(tab);
+    el?.scrollIntoView({
+      behavior: "smooth",
+      inline: "center",
+      block: "nearest",
+    });
 
     // Petit délai pour laisser le contenu commencer à s'afficher
     setTimeout(() => {
@@ -316,7 +321,7 @@ export default function ProfileClient() {
         {Object.keys(TABS).map((tab) => (
           <button
             key={tab}
-            onClick={() => handleTabChange(tab)}
+            onClick={(e) => handleTabChange(tab, e.currentTarget)}
             className={`pb-3 border-b-2 whitespace-nowrap ${
               activeTab === tab
                 ? "border-orange-700 text-orange-700 font-semibold"
