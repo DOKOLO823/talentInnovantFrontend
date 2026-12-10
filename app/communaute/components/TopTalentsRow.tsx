@@ -167,6 +167,11 @@ export default function TopTalentsRow({
 
       {open && (
         <div className="px-4 pb-4">
+          <p className="mb-3 text-sm leading-relaxed text-slate-600">
+            Les entreprises voient les talents récemment actifs et peuvent les
+            contacter pour d'eventuelles collaborations.
+          </p>
+
           {loading || talents === null ? (
             error ? null : (
               <CardRowSkeleton />

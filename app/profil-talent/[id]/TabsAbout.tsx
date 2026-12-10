@@ -1,6 +1,8 @@
 "use client";
 
 import { Star } from "lucide-react";
+import { useEffect, useState } from "react";
+import { apiFetch } from "@/app/lib/api";
 
 export default function TabsAbout({ user }: any) {
   const formattedDate = user?.created_at
@@ -27,14 +29,11 @@ export default function TabsAbout({ user }: any) {
     return { name: "Explorateur", stars: 1 };
   };
 
-  const calculatePerformance = (rank: any, total: any) => {
-    const r = parseInt(rank);
-    const t = parseInt(total);
-    if (isNaN(r) || isNaN(t) || t === 0) return "Calcul en cours...";
-    if (r === 1) return "1er sur l'ensemble de la plateforme";
-    const perf = (1 - r / t) * 100;
-    const topPercent = Math.max(Math.min(100 - Math.round(perf) + 1, 100), 1);
-    return `Top ${topPercent}% des meilleurs talents`;
+  const performanceText = () => {
+    if (!perf) return "Calcul en cours...";
+    if (perf.points <= 0) return "Pas encore de points";
+    if (perf.rang === 1) return "1er sur l'ensemble de la plateforme";
+    return `Top ${Math.max(1, 100 - perf.progression)}% des meilleurs talents`;
   };
 
   const levelInfo = getLevelData(user?.points);
@@ -55,6 +54,19 @@ export default function TabsAbout({ user }: any) {
     </span>
   );
 
+  const [perf, setPerf] = useState<any>(null);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let annule = false;
+    apiFetch(`/talent/performances/${user.id}`, { method: "GET" })
+      .then((res) => !annule && res?.statut === 200 && setPerf(res))
+      .catch(() => {});
+    return () => {
+      annule = true;
+    };
+  }, [user?.id]);
+
   return (
     <div className="space-y-3">
       <Item label="Domaine principal" value={user?.domaine?.nom} user={user} />
@@ -66,7 +78,7 @@ export default function TabsAbout({ user }: any) {
 
       <Item
         label="Performance globale sur TALENT INNOVANT"
-        value={calculatePerformance(user?.rang_general, user?.total_talent)}
+        value={performanceText()}
       />
 
       <Item

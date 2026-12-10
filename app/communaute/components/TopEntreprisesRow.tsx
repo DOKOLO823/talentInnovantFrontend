@@ -54,10 +54,16 @@ export default function TopEntreprisesRow({
   //   if (next && entreprises === null && !loading) load();
   // };
 
+  const basculer = () => {
+    const next = !open;
+    setOpen(next);
+    if (next && entreprises === null && !loading) load();
+  };
+
   return (
     <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
       <button
-        // onClick={toggle}
+        onClick={basculer}
         aria-expanded={open}
         className="flex w-full items-center justify-between gap-2 p-4 text-left"
       >
