@@ -9,7 +9,8 @@ import {
   ChevronRight,
   AlertCircle,
   CheckCircle2,
-  Sparkles, // Ajout de l'icône pour Monday Motivation
+  Sparkles,
+  Users, // Ajout de l'icône pour Monday Motivation
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { apiFetch } from "@/app/lib/api";
@@ -34,6 +35,10 @@ export default function ParametresTalent() {
   const [isAvailable, setIsAvailable] = useState(false);
   const [togglingAvail, setTogglingAvail] = useState(false);
 
+  // etats communaute
+  const [notifCommunaute, setNotifCommunaute] = useState(true);
+  const [togglingCom, setTogglingCom] = useState(false);
+
   // Charger les infos du talent au montage
   useEffect(() => {
     fetchTalentSettings();
@@ -46,6 +51,9 @@ export default function ParametresTalent() {
         // Synchronisation des states avec la BD
         setReceiveEmail(res.talent.recevoirchallengemail == "oui");
         setMondayMotivation(res.talent.recevoirmondaymotivation == 1);
+        setNotifCommunaute(
+          Number(res.talent.recevoirnotifcommunaute ?? 1) === 1,
+        );
         setIsAvailable(res.user.disponible == 1);
       }
     } catch (error) {
@@ -120,6 +128,24 @@ export default function ParametresTalent() {
       toast.error("Erreur de connexion au serveur.");
     } finally {
       setTogglingAvail(false);
+    }
+  };
+
+  const handleToggleNotifCommunaute = async () => {
+    if (togglingCom) return;
+    setTogglingCom(true);
+    try {
+      const res = await apiFetch("/parametres/notifs-communaute/toggle", {
+        method: "POST",
+      });
+      if (res.statut === 200) {
+        setNotifCommunaute(Number(res.recevoirnotifcommunaute) === 1);
+        toast.success(res.message);
+      } else toast.error(res.message || "Une erreur est survenue.");
+    } catch {
+      toast.error("Erreur de connexion au serveur.");
+    } finally {
+      setTogglingCom(false);
     }
   };
 
@@ -258,6 +284,47 @@ export default function ParametresTalent() {
                       />
                     ) : (
                       mondayMotivation && (
+                        <CheckCircle2 className="text-orange-600" size={14} />
+                      )
+                    )}
+                  </motion.span>
+                </button>
+              </div>
+
+              <div className="p-6 flex items-center justify-between group transition-all">
+                <div className="flex flex-col items-start gap-4">
+                  <div
+                    className={`p-3 rounded-2xl transition-colors ${notifCommunaute ? "bg-orange-100 text-orange-600" : "bg-slate-100 text-slate-400"}`}
+                  >
+                    <Users size={14} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-slate-900">
+                      Publications de la communauté
+                    </h3>
+                    <p className="text-xs text-slate-500 font-medium leading-relaxed max-w-[220px] md:max-w-xs">
+                      Être informé des publications de mes collaborateurs, des
+                      talents que j'ai sollicités et des talents qui partagent
+                      mon domaine ou mes compétences.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={handleToggleNotifCommunaute}
+                  disabled={togglingCom}
+                  className={`relative inline-flex h-8 w-14 items-center rounded-full transition-colors focus:outline-none ${notifCommunaute ? "bg-orange-600" : "bg-slate-200"} ${togglingCom ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
+                >
+                  <motion.span
+                    animate={{ x: notifCommunaute ? 28 : 4 }}
+                    className="flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-lg"
+                  >
+                    {togglingCom ? (
+                      <Loader2
+                        className="animate-spin text-orange-600"
+                        size={12}
+                      />
+                    ) : (
+                      notifCommunaute && (
                         <CheckCircle2 className="text-orange-600" size={14} />
                       )
                     )}
