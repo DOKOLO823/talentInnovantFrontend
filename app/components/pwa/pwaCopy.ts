@@ -8,7 +8,7 @@ export const PUSH_COPY = {
   talent: {
     bar: "Soyez alerté des nouvelles opportunités",
     title: "Ne ratez aucune opportunité",
-    text: "Soyez parmi les premiers informés des nouveaux challenges de votre domaine.",
+    text: "Soyez parmi les premiers informés des nouvelles opportunités de votre domaine.",
   },
   entreprise: {
     bar: "Restez informé de l'activité de vos challenges",

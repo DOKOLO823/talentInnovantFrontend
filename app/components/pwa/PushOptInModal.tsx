@@ -8,6 +8,10 @@
 //   - aucune autre modale prioritaire n'est ouverte (prop "blocked", ex. région / ville)
 //   - aucune activation n'est en cours (clic sur la barre au même moment : pas de collision)
 // Texte selon le rôle (talent / entreprise) : voir pwaCopy.ts.
+// Au clic sur « Activer » : la modale se ferme AUSSITÔT, l'activation continue en arrière-plan
+// (la barre en haut affiche « Activation... », un toast donne le résultat).
+// Si le navigateur ne répond pas à la demande (ex. Edge en mode discret), le guide animé
+// (PushHelpModal) prend le relais.
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -15,6 +19,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Bell, X } from "lucide-react";
 import toast from "react-hot-toast";
 import RingingBell from "./RingingBell";
+import { PUSH_HELP_EVENT } from "./PushHelpModal";
 import { usePwa } from "./PwaProvider";
 import { getPushCopy } from "./pwaCopy";
 import { getLastPushError } from "@/app/lib/push";
@@ -102,19 +107,24 @@ export default function PushOptInModal({
   }, [open]);
 
   const accept = async () => {
+    // Fermeture immédiate : l'activation continue en arrière-plan (barre « Activation... »).
+    // activatePush() est lancé dans le même clic, donc la demande d'autorisation du
+    // navigateur reste autorisée.
+    setOpen(false);
+
     const result = await activatePush(); // une seule activation à la fois, même avec la barre
     if (result === "granted") {
       toast.success("Notifications activées !");
-      setOpen(false);
-    } else if (result === "denied" || result === "unsupported") {
-      setOpen(false); // le statut passe à « denied » : le bouton de la barre disparaît tout seul
     } else if (result === "error") {
       toast.error(
         `Activation impossible : ${getLastPushError() || "raison inconnue"}`,
         { duration: 8000 },
       );
+    } else if (result === "dismissed") {
+      // Le navigateur n'a pas répondu : le guide animé (dans la barre) explique quoi faire
+      window.dispatchEvent(new Event(PUSH_HELP_EVENT));
     }
-    // « dismissed » : fenêtre du navigateur fermée sans choisir → la modale reste ouverte
+    // « denied » / « unsupported » : le statut change, le bouton de la barre disparaît tout seul
   };
 
   if (!mounted) return null;
@@ -170,12 +180,8 @@ export default function PushOptInModal({
               disabled={activating}
               className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-orange-700 py-3.5 text-base font-bold text-white shadow-lg shadow-orange-700/25 transition hover:bg-orange-800 active:scale-[0.98] disabled:opacity-70"
             >
-              {activating ? (
-                <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-              ) : (
-                <Bell size={18} />
-              )}
-              {activating ? "Activation..." : "Activer les notifications"}
+              <Bell size={18} />
+              Activer les notifications
             </button>
           </motion.div>
         </div>

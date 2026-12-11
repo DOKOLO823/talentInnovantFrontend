@@ -13,13 +13,17 @@
 //      activées. Disparaît dès qu'elles sont activées, ou si le navigateur les bloque.
 //   2. « Installer l'application » : ensuite. Sur iPhone, l'installation est le préalable
 //      aux notifications : elle est donc proposée en premier, présentée comme telle.
+//
+// Si le navigateur ne répond pas à la demande d'autorisation (ex. Edge en mode discret),
+// un guide animé (PushHelpModal) explique où cliquer, puis termine l'activation tout seul.
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Download, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { usePwa } from "./PwaProvider";
 import RingingBell from "./RingingBell";
+import PushHelpModal, { PUSH_HELP_EVENT } from "./PushHelpModal";
 import { getPushCopy } from "./pwaCopy";
 import { getLastPushError, syncPushSubscription } from "@/app/lib/push";
 
@@ -57,6 +61,15 @@ export default function PwaBar({
   } = usePwa();
   const barRef = useRef<HTMLDivElement>(null);
   const copy = getPushCopy(role);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const closeHelp = useCallback(() => setHelpOpen(false), []);
+
+  // Le guide peut aussi être ouvert depuis ailleurs (ex. la modale d'invitation)
+  useEffect(() => {
+    const open = () => setHelpOpen(true);
+    window.addEventListener(PUSH_HELP_EVENT, open);
+    return () => window.removeEventListener(PUSH_HELP_EVENT, open);
+  }, []);
 
   // Rattache l'état PWA au compte actuellement connecté (rien du tout pour un visiteur)
   useEffect(() => {
@@ -131,61 +144,66 @@ export default function PwaBar({
         `Activation impossible : ${getLastPushError() || "raison inconnue"}`,
         { duration: 8000 },
       );
+    else if (result === "dismissed") setHelpOpen(true); // le navigateur n'a pas répondu : on guide
   };
 
   return (
-    <motion.div
-      ref={barRef}
-      initial={{ height: 0 }}
-      animate={{ height: "auto" }}
-      transition={{ duration: 0.2 }}
-      className="w-full overflow-hidden border-b border-orange-100 bg-orange-50"
-    >
-      <div className="flex w-full items-center justify-center gap-2 px-3 py-1.5 sm:gap-3">
-        {showInstall && canInstall && (
-          <>
-            <span className="hidden text-xs font-medium text-gray-700 sm:inline">
-              Accédez à Talent Innovant en un clic
+    <>
+      <motion.div
+        ref={barRef}
+        initial={{ height: 0 }}
+        animate={{ height: "auto" }}
+        transition={{ duration: 0.2 }}
+        className="w-full overflow-hidden border-b border-orange-100 bg-orange-50"
+      >
+        <div className="flex w-full items-center justify-center gap-2 px-3 py-1.5 sm:gap-3">
+          {showInstall && canInstall && (
+            <>
+              <span className="hidden text-xs font-medium text-gray-700 sm:inline">
+                Accédez à Talent Innovant en un clic
+              </span>
+              <button onClick={promptInstall} className={buttonClass}>
+                <Download size={14} /> Installer l'application
+              </button>
+            </>
+          )}
+
+          {showInstall && !canInstall && isIos && (
+            <span className="text-center text-xs font-medium text-gray-700">
+              Pour recevoir les notifications : touchez <b>Partager</b>, puis{" "}
+              <b>« Sur l'écran d'accueil »</b>
             </span>
-            <button onClick={promptInstall} className={buttonClass}>
-              <Download size={14} /> Installer l'application
-            </button>
-          </>
-        )}
+          )}
 
-        {showInstall && !canInstall && isIos && (
-          <span className="text-center text-xs font-medium text-gray-700">
-            Pour recevoir les notifications : touchez <b>Partager</b>, puis{" "}
-            <b>« Sur l'écran d'accueil »</b>
-          </span>
-        )}
-
-        {showInstall && (
-          <button
-            onClick={dismissInstall}
-            aria-label="Masquer"
-            className="rounded-full p-1 text-gray-400 transition hover:bg-orange-100 hover:text-gray-600"
-          >
-            <X size={14} />
-          </button>
-        )}
-
-        {showPush && (
-          <>
-            <span className="hidden text-xs font-medium text-gray-700 sm:inline">
-              {copy.bar}
-            </span>
+          {showInstall && (
             <button
-              onClick={handleActivate}
-              disabled={activating}
-              className={buttonClass}
+              onClick={dismissInstall}
+              aria-label="Masquer"
+              className="rounded-full p-1 text-gray-400 transition hover:bg-orange-100 hover:text-gray-600"
             >
-              <RingingBell size={14} />
-              {activating ? "Activation..." : "Activer les notifications"}
+              <X size={14} />
             </button>
-          </>
-        )}
-      </div>
-    </motion.div>
+          )}
+
+          {showPush && (
+            <>
+              <span className="hidden text-xs font-medium text-gray-700 sm:inline">
+                {copy.bar}
+              </span>
+              <button
+                onClick={handleActivate}
+                disabled={activating}
+                className={buttonClass}
+              >
+                <RingingBell size={14} />
+                {activating ? "Activation..." : "Activer les notifications"}
+              </button>
+            </>
+          )}
+        </div>
+      </motion.div>
+
+      <PushHelpModal open={helpOpen} onClose={closeHelp} />
+    </>
   );
 }

@@ -4,6 +4,12 @@ import { apiFetch } from "@/app/lib/api";
 
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
+// Délais maximum (ms) : l'interface ne reste jamais bloquée plus longtemps
+const PERMISSION_TIMEOUT = 6000;
+const SUBSCRIBE_TIMEOUT = 8000;
+const SERVER_TIMEOUT = 8000;
+const SW_TIMEOUT = 5000;
+
 // Raison de la dernière erreur d'activation (affichée dans le message d'erreur, utile pour
 // diagnostiquer sur un téléphone où la console n'est pas accessible).
 let lastError = "";
@@ -31,7 +37,7 @@ export type PushStatus =
 export type EnableResult =
   | "granted"
   | "denied"
-  | "dismissed" // fenêtre du navigateur fermée sans choisir
+  | "dismissed" // fenêtre du navigateur fermée sans choisir (ou sans réponse)
   | "unsupported"
   | "error";
 
@@ -48,9 +54,74 @@ const isSupported = () =>
   "PushManager" in window &&
   "Notification" in window;
 
+/** Rejette avec une TimeoutError si la promesse ne se termine pas dans le délai. */
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      const err = new Error("timeout");
+      err.name = "TimeoutError";
+      reject(err);
+    }, ms);
+    promise.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(timer);
+        reject(e);
+      },
+    );
+  });
+}
+
+/**
+ * Demande l'autorisation sans jamais rester bloqué :
+ *  - gère l'ancienne forme (callback) et la forme promesse
+ *  - se termine dès que l'état de l'autorisation change (certains navigateurs, dont Edge en
+ *    mode « discret », ne résolvent pas toujours la promesse)
+ *  - filet de sécurité : après PERMISSION_TIMEOUT on retourne l'état réel
+ *    (« default » = pas de réponse, l'interface est libérée)
+ * IMPORTANT : doit être appelée directement dans le gestionnaire du clic.
+ */
+function askPermission(): Promise<NotificationPermission> {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (p: NotificationPermission) => {
+      if (done) return;
+      done = true;
+      resolve(p);
+    };
+
+    try {
+      const r = Notification.requestPermission(finish) as
+        | Promise<NotificationPermission>
+        | undefined;
+      if (r && typeof r.then === "function") {
+        r.then(finish, () => finish(Notification.permission));
+      }
+    } catch {
+      finish(Notification.permission);
+    }
+
+    try {
+      navigator.permissions
+        ?.query({ name: "notifications" as PermissionName })
+        .then((status) => {
+          status.onchange = () => {
+            if (status.state !== "prompt") finish(Notification.permission);
+          };
+        })
+        .catch(() => {});
+    } catch {}
+
+    setTimeout(() => finish(Notification.permission), PERMISSION_TIMEOUT);
+  });
+}
+
 // Attend le service worker, mais sans bloquer indéfiniment s'il n'est pas prêt
 async function getRegistration(
-  timeoutMs = 10000, // un réseau mobile lent peut demander plusieurs secondes au 1er chargement
+  timeoutMs = SW_TIMEOUT,
 ): Promise<ServiceWorkerRegistration | null> {
   try {
     // S'assure qu'un service worker est bien enregistré (sans effet s'il l'est déjà)
@@ -105,24 +176,36 @@ async function subscribeAndSave(): Promise<boolean> {
     }
 
     if (!sub) {
-      sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: key,
-      });
+      // Sur certains navigateurs le service push ne répond jamais : on ne bloque pas
+      sub = await withTimeout(
+        reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: key,
+        }),
+        SUBSCRIBE_TIMEOUT,
+      );
     }
   } catch (e) {
-    return fail(`abonnement navigateur refusé : ${(e as Error)?.name ?? "erreur"}`, e);
+    const name = (e as Error)?.name ?? "erreur";
+    if (name === "TimeoutError")
+      return fail("le service de notifications du navigateur ne répond pas", e);
+    if (name === "AbortError")
+      return fail("service push du navigateur indisponible (AbortError)", e);
+    return fail(`abonnement navigateur refusé : ${name}`, e);
   }
 
   try {
-    const res = await apiFetch("/push/subscribe", {
-      method: "POST",
-      body: JSON.stringify(sub.toJSON()),
-    });
+    const res = await withTimeout(
+      apiFetch("/push/subscribe", {
+        method: "POST",
+        body: JSON.stringify(sub.toJSON()),
+      }),
+      SERVER_TIMEOUT,
+    );
     if (res?.statut === 200) return true;
     return fail(`serveur ${res?.statut ?? "?"} ${res?.message ?? ""}`.trim(), res);
   } catch (e) {
-    return fail("serveur injoignable", e);
+    return fail("serveur injoignable ou trop lent", e);
   }
 }
 
@@ -130,7 +213,7 @@ async function subscribeAndSave(): Promise<boolean> {
 export async function enablePush(): Promise<EnableResult> {
   if (!isSupported()) return "unsupported";
 
-  const permission = await Notification.requestPermission();
+  const permission = await askPermission();
   if (permission === "denied") return "denied";
   if (permission === "default") return "dismissed";
 
