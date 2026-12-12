@@ -1,6 +1,7 @@
 // components/entreprise/TalentCard.tsx
 "use client";
 
+import { Clock } from "lucide-react";
 import ProvenanceBadge from "@/app/components/ProvenanceBadge";
 
 export default function TalentCard({ talent, onContact }: any) {
@@ -20,9 +21,18 @@ export default function TalentCard({ talent, onContact }: any) {
       )}
       <p className="text-sm text-gray-500 mt-1">{talent.points} pts</p>
       {talent.provenance && (
-        <div className="mt-2 flex justify-center text-[11px] font-medium text-gray-600">
+        <div className="mt-2 flex flex-row justify-center items-center gap-x-1 text-[11px] font-medium text-gray-600">
+          <span className="-mb-0.5">Provient de : </span>
           <ProvenanceBadge provenance={talent.provenance} size={14} />
         </div>
+      )}
+      {talent.dateVisite && (
+        <p className="mt-2 flex items-start justify-center gap-1 text-[11px] leading-snug text-gray-600">
+          <Clock size={12} className="mt-0.5 shrink-0 text-orange-700" />
+          <span>
+            Visite le <b>{talent.dateVisite}</b>
+          </span>
+        </p>
       )}
       <div className="flex gap-2 mt-4">
         <button

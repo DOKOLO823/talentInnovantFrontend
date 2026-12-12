@@ -81,7 +81,7 @@ function Section({ icon, title, desc, actif, onToggle, children }: any) {
           className="mt-1 w-5 h-5 accent-orange-700 shrink-0 cursor-pointer"
         />
         <div>
-          <p className="text-sm font-black text-slate-900 flex items-center gap-2">
+          <p className="font-black text-slate-900 flex items-center gap-2">
             {icon} {title}
           </p>
           <p className="text-xs text-slate-700 mt-0.5 leading-relaxed">
@@ -650,7 +650,7 @@ export default function CampagneConfigurator({
         <button
           type="button"
           onClick={onBack}
-          className="text-xs md:text-sm font-bold text-slate-600 hover:text-slate-800 transition flex items-center gap-2"
+          className="text-xs md:text-sm font-bold text-slate-500 hover:text-slate-800 transition flex items-center gap-2"
         >
           <ArrowLeft size={16} /> Retour
         </button>

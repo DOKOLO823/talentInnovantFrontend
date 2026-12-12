@@ -761,7 +761,7 @@ export default function ChallengeClient() {
     },
     {
       id: "comments",
-      label: `Commentaires${commentStats.total > 0 ? ` (${commentStats.total})` : ""}`,
+      label: `Discussions${commentStats.total > 0 ? ` (${commentStats.total})` : ""}`,
       badge: commentStats.non_lus,
     },
   ].filter(Boolean) as { id: string; label: string; badge?: number }[];

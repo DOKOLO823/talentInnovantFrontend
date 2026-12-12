@@ -651,6 +651,7 @@ function VisiteursList({
                 points: t.points,
                 domaine: t.domaine,
                 provenance: t.provenance,
+                dateVisite: t.date_clic,
               }}
               onContact={() => contact(t)}
             />
