@@ -39,6 +39,7 @@ import {
   Scale,
   Trash2,
   Download,
+  Bell,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -465,6 +466,7 @@ export default function ChallengeClient() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [followLoading, setFollowLoading] = useState(false);
   // corbeille
   const [isTogglingCorbeille, setIsTogglingCorbeille] = useState(false);
 
@@ -618,6 +620,14 @@ export default function ChallengeClient() {
     : false;
   const hasLiked = currentUser ? likeursIds.includes(currentUser.id) : false;
 
+  const isCompany =
+    currentUser?.statut === "entreprise" || !!currentUser?.entreprise?.id;
+  const isFollowing = currentUser ? suiveurIds.includes(currentUser.id) : false;
+  const isUpcoming = challenge?.delai?.etat
+    ? challenge.delai.etat === "avenir"
+    : !!challenge?.datelancement &&
+      new Date(challenge.datelancement).getTime() > Date.now();
+
   // Comptage des vues : aucune requête si ce navigateur a déjà vu ce challenge.
   // Le propriétaire du challenge n'est pas compté.
   useChallengeView({
@@ -665,6 +675,37 @@ export default function ChallengeClient() {
     } finally {
       // 3. On coupe le loader quoi qu'il arrive
       setLoaderLikeChallenge(false);
+    }
+  };
+
+  const handleFollowStart = async () => {
+    if (!currentUser) {
+      setLoginReason(
+        "Connectez-vous ou créez gratuitement un compte pour être prévenu du début de ce challenge.",
+      );
+      setShowLoginModal(true);
+      return;
+    }
+    if (followLoading || isFollowing) return;
+
+    setFollowLoading(true);
+    try {
+      const res = await apiFetch(`/challenge/suivre`, {
+        method: "POST",
+        body: JSON.stringify({ challenge_id: Number(challengeId) }),
+      });
+      if (res?.statut === 200 || res?.statut === 201) {
+        setSuiveurIds((prev) =>
+          prev.includes(currentUser.id) ? prev : [...prev, currentUser.id],
+        );
+        toast.success("Vous serez informé lors du début de ce challenge.");
+      } else {
+        toast.error(res?.message || "Erreur.");
+      }
+    } catch (e) {
+      toast.error("Une erreur est survenue.");
+    } finally {
+      setFollowLoading(false);
     }
   };
 
@@ -776,11 +817,37 @@ export default function ChallengeClient() {
       <BackButton m={16} />
 
       {status && (
-        <div className="px-4 md:px-6 mt-4 flex items-center gap-1">
-          <span className={`h-2 w-2 rounded-full ${status.dot}`} />
-          <span className={`text-sm tracking-wide ${status.text}`}>
-            {status.label}
-          </span>
+        <div className="px-4 md:px-6 mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="flex items-center gap-1">
+            <span className={`h-2 w-2 rounded-full ${status.dot}`} />
+            <span className={`text-sm tracking-wide ${status.text}`}>
+              {status.label}
+            </span>
+          </div>
+
+          {isUpcoming && !isOwner && !isCompany && (
+            <>
+              {isFollowing ? (
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-green-700">
+                  <CheckCircle size={14} />
+                  Vous serez informé lors du début de ce challenge.
+                </span>
+              ) : (
+                <button
+                  onClick={handleFollowStart}
+                  disabled={followLoading}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-orange-700 bg-white px-3 py-1 text-xs font-semibold text-orange-700 transition hover:bg-orange-50 active:scale-95 disabled:opacity-60"
+                >
+                  {followLoading ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <Bell size={14} />
+                  )}
+                  Me prévenir lors du début
+                </button>
+              )}
+            </>
+          )}
         </div>
       )}
 
@@ -895,6 +962,15 @@ export default function ChallengeClient() {
             userDomain={""}
             userCompetences={""}
             isCompany={currentUser?.entreprise?.id ? true : false}
+            onFollowChange={(following) =>
+              setSuiveurIds((prev) =>
+                following
+                  ? prev.includes(currentUser?.id)
+                    ? prev
+                    : [...prev, currentUser?.id]
+                  : prev.filter((id) => id !== currentUser?.id),
+              )
+            }
           />
 
           {isOwner && (

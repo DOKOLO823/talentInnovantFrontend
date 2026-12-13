@@ -27,6 +27,7 @@ interface ChallengeMoreOptionsProps {
   userDomain?: string;
   userCompetences?: string;
   isCompany?: boolean; // Ajout de la prop isCompany
+  onFollowChange?: (following: boolean) => void; // prévient la page parente
 }
 
 export default function ChallengeMoreOptions({
@@ -39,6 +40,7 @@ export default function ChallengeMoreOptions({
   userDomain,
   userCompetences,
   isCompany,
+  onFollowChange,
 }: ChallengeMoreOptionsProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [showCoachModal, setShowCoachModal] = useState(false);
@@ -47,6 +49,11 @@ export default function ChallengeMoreOptions({
   );
   const [loadingFavorite, setLoadingFavorite] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  // Reste synchronisé quand la page parente change la liste des suiveurs
+  useEffect(() => {
+    setIsFavorite(currentUser ? suiveurs_ids.includes(currentUser.id) : false);
+  }, [suiveurs_ids, currentUser]);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -73,6 +80,7 @@ export default function ChallengeMoreOptions({
         });
         if (res?.statut === 200 || res?.status === 200) {
           setIsFavorite(false);
+          onFollowChange?.(false);
           toast.success("Retiré de vos favoris.");
           setIsOpen(false);
         } else {
@@ -90,6 +98,7 @@ export default function ChallengeMoreOptions({
           res?.status === 200
         ) {
           setIsFavorite(true);
+          onFollowChange?.(true);
           toast.success("Ajouté à vos favoris ! ⭐");
           setIsOpen(false);
         } else {
@@ -287,8 +296,8 @@ export default function ChallengeMoreOptions({
                       className={`text-sm font-bold ${isFavorite ? "text-red-600" : "text-gray-800"}`}
                     >
                       {isFavorite
-                        ? "Retirer des favoris"
-                        : "Ajouter aux favoris"}
+                        ? "Retirer des favoris (Ne plus suivre)"
+                        : "Ajouter aux favoris (Suivre)"}
                     </p>
                     <p className="text-xs text-gray-500">
                       {isFavorite

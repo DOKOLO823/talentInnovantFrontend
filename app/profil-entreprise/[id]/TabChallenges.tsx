@@ -40,7 +40,9 @@ export default function TabChallenges({ id, isOwner }: any) {
             startDate: c.datelancement,
             endDate: c.datefin,
             endInscription: c.datefininscription,
-            participants: c.nombrecompetiteur || 0,
+            participants: Number(
+              c.participants_count ?? c.nombrecompetiteur ?? 0,
+            ),
             rewards: rewardsArray,
             // Mapping des catégories/domaines
             categories:
@@ -59,9 +61,6 @@ export default function TabChallenges({ id, isOwner }: any) {
           };
         });
 
-        // Filtrage si ce n'est pas le propriétaire (masquer les challenges privés/brouillons)
-        // const list = isOwner ? formatted : formatted.filter((c: any) => c?.portee != 'privee');
-        // setChallenges(list);
         setChallenges(formatted);
       }
       setLoading(false);
