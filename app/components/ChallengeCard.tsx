@@ -368,7 +368,10 @@ export default function ChallengeCard({ challenge }: { challenge: Challenge }) {
 
         <div className="p-4 space-y-3 flex-1 flex flex-col">
           <div className="flex flex-col">
-            <h3 className="text-sm font-semibold text-gray-900 leading-tight line-clamp-2 overflow-hidden">
+            <h3
+              onClick={() => router.push(`/challenge/${challenge.id}`)}
+              className="text-sm cursor-pointer hover:bg-slate-100 hover:p-1 hover:rounded-lg transition transition-duration-200 font-semibold text-gray-900 leading-tight line-clamp-2 overflow-hidden"
+            >
               {challenge.title}
             </h3>
             <span className="text-xs line-clamp-3 text-gray-600 mt-1">
@@ -380,7 +383,7 @@ export default function ChallengeCard({ challenge }: { challenge: Challenge }) {
             onClick={() =>
               router.push(`/profil-entreprise/${challenge?.entrepriseId}`)
             }
-            className="flex items-center gap-2 text-xs text-gray-500 hover:text-orange-600 transition text-left"
+            className="flex items-center gap-2 text-xs text-gray-500 hover:text-orange-600 transition text-left cursor-pointer"
           >
             <span> Publié par :</span>
             <img
@@ -450,13 +453,13 @@ export default function ChallengeCard({ challenge }: { challenge: Challenge }) {
               <>
                 <button
                   onClick={() => router.push(`/challenge/${challenge.id}`)}
-                  className="flex-1 text-[11px] py-2 text-center font-medium rounded-lg text-white bg-orange-700 hover:bg-orange-600 transition"
+                  className="flex-1 text-[11px] py-2 text-center font-medium rounded-lg border border-orange-700 text-orange-700 hover:text-white hover:bg-orange-600 transition"
                 >
                   Voir le challenge
                 </button>
                 <button
                   onClick={handleParticipate}
-                  className="flex-1 text-[11px] py-2 text-center text-orange-700 font-medium rounded-lg hover:bg-orange-700 hover:text-white border border-orange-700 transition flex items-center justify-center gap-1"
+                  className="flex-1 text-[11px] py-2 text-center text-white font-medium rounded-lg bg-orange-700 hover:bg-orange-600 border border-orange-700 transition flex items-center justify-center gap-1"
                 >
                   Participer
                   <ArrowRight className="w-4 h-4" />

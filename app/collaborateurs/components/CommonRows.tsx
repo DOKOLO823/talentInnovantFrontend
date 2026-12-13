@@ -266,7 +266,10 @@ export function CommonChallengesRow({
         onClick={openModal}
       />
       {open && (
-        <ListModal title="Challenges en commun" onClose={() => setOpen(false)}>
+        <ListModal
+          title="Challenges en commun visités"
+          onClose={() => setOpen(false)}
+        >
           {failed ? (
             <p className="py-6 text-center text-sm text-slate-500">
               Impossible de charger la liste.
