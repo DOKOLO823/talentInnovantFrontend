@@ -214,10 +214,13 @@ export function TalentPropositionCard({
               data={talent.challenges_communs}
             />
             {talent.meme_etablissement && (
-              <p className="flex items-center justify-center gap-1 text-[10px] md:text-[11px] leading-tight text-slate-500">
-                <GraduationCap size={12} className="shrink-0 text-orange-700" />
-                Vous avez fréquenté le même établissement
-              </p>
+              <div className="text-[10px] md:text-[11px] leading-tight text-slate-500">
+                <GraduationCap
+                  size={12}
+                  className="inline-block align-text-bottom mr-1 text-orange-700"
+                />
+                <span>Vous avez fréquenté le même établissement</span>
+              </div>
             )}
           </div>
         )}
@@ -225,13 +228,13 @@ export function TalentPropositionCard({
         {/* Infos clés : compétences > domaines > bio > message par défaut.
             Hauteur FIXE ; pleine largeur de la carte (les marges négatives annulent le padding,
             chaque élément le retrouve à l'intérieur). */}
-        <div className="-mx-3 md:-mx-4 mt-3 flex h-10 md:h-[4.5rem] flex-none flex-col gap-2 overflow-hidden">
+        <div className="-mx-3 md:-mx-4 mt-2 flex h-10 md:h-[4.6rem] flex-none flex-col gap-2 overflow-hidden">
           {hasChips && (
             <ScrollRow>
               {chips.map((c, i) => (
                 <span
                   key={i}
-                  className="shrink-0 select-none whitespace-nowrap rounded-lg border border-orange-100 bg-orange-50 px-2 py-0.5 text-[10px] md:text-[11px] font-semibold text-orange-700"
+                  className="shrink-0 select-none whitespace-nowrap rounded-lg border border-orange-700 px-2 py-1 text-[10px] md:text-[11px] font-semibold text-orange-700"
                 >
                   {c}
                 </span>
